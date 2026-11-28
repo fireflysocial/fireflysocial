@@ -14,7 +14,7 @@ describe('welcome', () => {
   it('says what Firefly is, then offers sign-up and log-in', () => {
     renderApp('/app/welcome')
     expect(
-      screen.getByRole('heading', { name: 'Get more out of the events you already go to.' }),
+      screen.getByRole('heading', { name: 'Your people are out there. Let’s find them.' }),
     ).toBeInTheDocument()
     expect(screen.getByText(/we email you a sign-in link/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Get started/ })).toHaveAttribute(
@@ -47,7 +47,7 @@ describe('signing up and logging in', () => {
       account.openLink('Sam@example.com')
     })
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/app/start/pledge')
+      expect(router.state.location.pathname).toBe('/app/start/name')
     })
     expect(account.current()?.email).toBe('Sam@example.com')
   })

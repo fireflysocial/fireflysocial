@@ -41,6 +41,13 @@ test('opt in, meet the pod, keep meeting and share a social', async ({ page }) =
     budget: 'low',
     newcomer: null,
     access_needs: [],
+    top_interests: [],
+    planning: null,
+    saturday: null,
+    connection_shape: null,
+    try_activities: [],
+    wish_try: '',
+    wish_but: '',
     pledged_at: '2026-11-27T00:00:00.000Z',
   })
   await page.goto('/app/feed')

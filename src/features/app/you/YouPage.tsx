@@ -1,18 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { interestLabel } from '../../../lib/interests.ts'
-import {
-  ACCESS_NEEDS,
-  APPROACHES,
-  EVENT_STYLES,
-  FREE_TIMES,
-  GROUP_SIZES,
-  INTENTS,
-  LANGUAGES,
-  PACES,
-  WORK_AREAS,
-} from '../../../lib/profile.ts'
+import { draftFromProfile, REVEAL, stepUrl } from '../../../lib/onboarding.ts'
+import { ACCESS_NEEDS, EVENT_STYLES, LANGUAGES, WORK_AREAS } from '../../../lib/profile.ts'
 import { useAppState, useProfile } from '../appState.ts'
+import { ProfileStory } from '../onboarding/ProfileStory.tsx'
 
 const labelsFor = <T extends string>(
   list: readonly { id: T; label: string }[],
@@ -23,6 +14,11 @@ const labelFor = <T extends string>(list: readonly { id: T; label: string }[], i
   list.find((item) => item.id === id)?.label ?? 'Not set'
 
 const orNone = (items: string[]) => (items.length > 0 ? items.join(', ') : 'Not set')
+
+const newcomerLabel = (newcomer: boolean | null) => {
+  if (newcomer === null) return 'Not set'
+  return newcomer ? 'Yes' : 'No'
+}
 
 /** The person's answers, how they're stored, logging out and deleting the account. */
 export function YouPage() {
@@ -53,55 +49,48 @@ export function YouPage() {
 
       <div className="pair">
         <div className="stack">
-          <dl className="facts">
-            <div>
-              <dt>Here for</dt>
-              <dd>{orNone(labelsFor(INTENTS, profile.intents))}</dd>
-            </div>
-            <div>
-              <dt>Days</dt>
-              <dd>{labelFor(WORK_AREAS, profile.workArea)}</dd>
-            </div>
-            <div>
-              <dt>Interests</dt>
-              <dd>{profile.interests.map(interestLabel).join(', ')}</dd>
-            </div>
-            <div>
-              <dt>Best events</dt>
-              <dd>{labelFor(EVENT_STYLES, profile.eventStyle)}</dd>
-            </div>
-            <div>
-              <dt>Group size</dt>
-              <dd>{labelFor(GROUP_SIZES, profile.groupSize)}</dd>
-            </div>
-            <div>
-              <dt>Walking in</dt>
-              <dd>{labelFor(APPROACHES, profile.approach)}</dd>
-            </div>
-            <div>
-              <dt>Languages</dt>
-              <dd>{orNone(labelsFor(LANGUAGES, profile.languages))}</dd>
-            </div>
-            <div>
-              <dt>Free</dt>
-              <dd>{orNone(labelsFor(FREE_TIMES, profile.freeTimes))}</dd>
-            </div>
-            <div>
-              <dt>How often</dt>
-              <dd>{labelFor(PACES, profile.pace)}</dd>
-            </div>
-            <div>
-              <dt>Neighbourhoods</dt>
-              <dd>{orNone(profile.neighbourhoods)}</dd>
-            </div>
-            <div>
-              <dt>Accessibility</dt>
-              <dd>{orNone(labelsFor(ACCESS_NEEDS, profile.accessNeeds))}</dd>
-            </div>
-          </dl>
-          <Link className="btn btn--fit" to="/app/start/name">
-            Change your answers
-          </Link>
+          <section className="stack stack--tight" aria-labelledby="firefly-heading">
+            <h2 className="subtitle" id="firefly-heading">
+              Your Firefly
+            </h2>
+            <ProfileStory answers={draftFromProfile(profile)} />
+            <Link className="btn btn--fit" to={stepUrl(REVEAL)}>
+              Change your answers
+            </Link>
+          </section>
+          <section className="stack stack--tight" aria-labelledby="tune-heading">
+            <h2 className="subtitle" id="tune-heading">
+              Tune your feed
+            </h2>
+            <p className="a-muted">
+              A few more answers, whenever you like. Each one only changes which events you see.
+            </p>
+            <dl className="facts">
+              <div>
+                <dt>Days</dt>
+                <dd>{labelFor(WORK_AREAS, profile.workArea)}</dd>
+              </div>
+              <div>
+                <dt>Best events</dt>
+                <dd>{labelFor(EVENT_STYLES, profile.eventStyle)}</dd>
+              </div>
+              <div>
+                <dt>Languages</dt>
+                <dd>{orNone(labelsFor(LANGUAGES, profile.languages))}</dd>
+              </div>
+              <div>
+                <dt>New in town</dt>
+                <dd>{newcomerLabel(profile.newcomer)}</dd>
+              </div>
+              <div>
+                <dt>Accessibility</dt>
+                <dd>{orNone(labelsFor(ACCESS_NEEDS, profile.accessNeeds))}</dd>
+              </div>
+            </dl>
+            <Link className="btn btn--fit" to="/app/you/tune">
+              Tune your feed
+            </Link>
+          </section>
         </div>
         <div className="stack">
           <section className="stack stack--tight" aria-labelledby="privacy-heading">

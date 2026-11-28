@@ -5,7 +5,7 @@ import { readStored, removeStored, writeStored } from '../lib/platform/index.ts'
  * Onboarding answers in progress, kept on this device between screens so a reload or a closed app
  * picks up where the person left off. Sent to Firefly only when they finish, then deleted.
  */
-const KEY = 'firefly.onboarding.v1'
+const KEY = 'firefly.onboarding.v2'
 
 export interface SavedDraft {
   draft: Draft

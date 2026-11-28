@@ -20,13 +20,13 @@ describe('onboarding draft on this device', () => {
 
   it('ignores a damaged draft', () => {
     localStorage.setItem(
-      'firefly.onboarding.v1',
+      'firefly.onboarding.v2',
       JSON.stringify({ draft: emptyDraft(), step: 'x' }),
     )
     expect(loadDraft()).toBeNull()
-    localStorage.setItem('firefly.onboarding.v1', JSON.stringify({ draft: {}, step: 'name' }))
+    localStorage.setItem('firefly.onboarding.v2', JSON.stringify({ draft: {}, step: 'name' }))
     expect(loadDraft()).toBeNull()
-    localStorage.setItem('firefly.onboarding.v1', '"draft"')
+    localStorage.setItem('firefly.onboarding.v2', '"draft"')
     expect(loadDraft()).toBeNull()
   })
 })

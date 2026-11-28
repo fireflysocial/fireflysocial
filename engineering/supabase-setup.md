@@ -2,7 +2,7 @@
 
 How to get the `profiles` table, its RLS policies and email sign-in links running, first on your machine and then on the hosted project, so every new account's onboarding answers are stored in the database.
 
-Written 2026-11-28 with the first migration, `supabase/migrations/20261128160027_create_profiles.sql`.
+Written 2026-11-28 with the first migration, `supabase/migrations/20261128160027_create_profiles.sql`. Updated the same day for the second, `20261128210000_profiles_six_dimensions.sql`, which adds the six-dimension onboarding answers (favourite interests, planning style, ideal Saturday, the kind of connections wanted, things to try and the private "I've always wanted to…" wish) and replaces the old "walking in" options (a stored `daunting` answer is cleared, since no pilot has run).
 
 ## What the migration creates
 
@@ -57,8 +57,8 @@ Do this only after the PR with the migration is reviewed and merged. Never run t
 ```sh
 npx supabase login                         # opens the browser
 npx supabase link --project-ref <project-ref>   # Dashboard > Project Settings > General
-npx supabase db push --remote --dry-run    # shows which migrations would run: expect only create_profiles
-npx supabase db push --remote              # applies it
+npx supabase db push --remote --dry-run    # shows which migrations would run: create_profiles (if not applied yet) and profiles_six_dimensions
+npx supabase db push --remote              # applies them, in order
 ```
 
 `--remote` matters: while the local Supabase is running, the CLI targets the local database by default (check the `Target:` line). If it says IPv6 isn't supported on your network, re-run `supabase link` once the project is healthy, or pass the **Session pooler** connection string from the dashboard's **Connect** button with `--db-url`.

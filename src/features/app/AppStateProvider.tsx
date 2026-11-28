@@ -111,8 +111,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       (list) => {
         if (!current) return
         setEvents({ status: 'ready', events: list })
-        setPlans((p) => prunePlans(p, list, clock()))
-        setConnections((c) => pruneConnections(c, list, clock()))
+        // Leave empty state as it is: pruning it would make a new (empty) record, and the
+        // effects above would write it back to the device just after it was cleared.
+        setPlans((p) => (p === EMPTY_PLANS ? p : prunePlans(p, list, clock())))
+        setConnections((c) => (c === EMPTY_CONNECTIONS ? c : pruneConnections(c, list, clock())))
       },
       () => {
         if (current) setEvents({ status: 'error' })

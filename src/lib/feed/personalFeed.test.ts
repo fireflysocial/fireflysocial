@@ -88,6 +88,28 @@ describe('buildFeed: ranking', () => {
     expect(ids(feed(events, makeProfile({ budget: 'free' })))).toEqual(['free', 'paid'])
   })
 
+  it('counts the interests that matter most for more, and names them first', () => {
+    const events = [
+      makeEvent({ id: 'games', startsAt: inHours(5), interests: ['board-games'] }),
+      makeEvent({ id: 'clay', startsAt: inHours(30), interests: ['board-games', 'pottery'] }),
+      makeEvent({ id: 'runs', startsAt: inHours(6), interests: ['run-clubs'] }),
+    ]
+    const result = feed(events, makeProfile({ topInterests: ['run-clubs', 'pottery'] }))
+    expect(ids(result)).toEqual(['clay', 'runs', 'games'])
+    expect(result.items[0]?.reason).toMatch(/^Because you like pottery · /)
+  })
+
+  it('ranks up, and shows, something the person wants to try', () => {
+    const events = [
+      makeEvent({ id: 'games', startsAt: inHours(7), interests: ['board-games'] }),
+      makeEvent({ id: 'climb', startsAt: inHours(6), interests: ['climbing'] }),
+    ]
+    expect(ids(feed(events))).toEqual(['games'])
+    const result = feed(events, makeProfile({ tryActivities: ['climbing'] }))
+    expect(ids(result)).toEqual(['climb', 'games'])
+    expect(result.items[0]?.reason).toMatch(/^You wanted to try climbing · /)
+  })
+
   it('ranks up events like ones the person wanted more of', () => {
     const liked = makeEvent({
       id: 'liked',

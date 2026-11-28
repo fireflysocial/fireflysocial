@@ -625,29 +625,6 @@ html:has(.app) {
   padding: calc(var(--safe-top) + 12px) var(--gutter-right) 0 var(--gutter-left);
 }
 
-.onboarding--first .onboarding__top {
-  display: none;
-}
-
-.onboarding__progress {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 16px;
-  align-items: center;
-}
-
-.progress {
-  height: 2px;
-  background: var(--rule);
-}
-
-.progress span {
-  display: block;
-  height: 100%;
-  background: var(--ink);
-  transition: width 320ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
 .step {
   display: flex;
   flex: 1;
@@ -925,8 +902,7 @@ html:has(.app) {
     padding-top: calc(var(--safe-top) + 32px);
   }
 
-  .onboarding__top,
-  .onboarding--first .onboarding__top {
+  .onboarding__top {
     display: grid;
     grid-column: 1 / -1;
     grid-template-columns: subgrid;
@@ -934,12 +910,6 @@ html:has(.app) {
     min-height: 44px;
     padding-bottom: 32px;
     border-bottom: 1px solid var(--rule);
-  }
-
-  .onboarding__progress {
-    grid-column: 2;
-    grid-template-columns: auto 1fr auto;
-    gap: 24px;
   }
 
   .step {
@@ -957,23 +927,6 @@ html:has(.app) {
   .step__body {
     grid-column: 2;
     padding: 80px 0 48px;
-  }
-
-  .onboarding--first .step__intro {
-    padding-top: 96px;
-  }
-
-  .onboarding--first .a-display {
-    font-size: clamp(3.5rem, 6vw, 5.5rem);
-    max-width: 11ch;
-  }
-
-  .onboarding--first .step__body {
-    padding-top: 112px;
-  }
-
-  .interest-groups {
-    gap: 20px;
   }
 
   .onboarding__foot {
@@ -1015,11 +968,6 @@ html:has(.app) {
   align-items: center;
 }
 
-/* The section the step belongs to, under the progress bar. */
-.onboarding__section {
-  margin-top: 12px;
-}
-
 /* Pick-one rows reuse the square checks; a radio is the same square, filled when chosen. */
 .choices {
   margin: 0;
@@ -1039,4 +987,783 @@ html:has(.app) {
 .a-field--code {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.3em;
+}
+
+/* ================= Onboarding: written as you go =================
+   Each screen is one sentence of the person's profile at statement size. The scaffolding is
+   Muted, their answers Ink, and the open blank is the screen's one Glow. The primary action is a
+   warm-white cell so it never competes with the blank; the reveal, which has no blank, takes the
+   Glow action. Six hairline segments track the dimensions: done Ink, current Dusk. */
+
+.btn--ink:not(:disabled) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--black);
+  font-weight: 500;
+}
+
+.btn--ink:not(:disabled):hover {
+  background: #ffffff;
+  border-color: #ffffff;
+}
+
+.a-chip:disabled {
+  border-color: var(--rule);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.a-chip:disabled:active {
+  transform: none;
+}
+
+.ob {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  max-width: calc(var(--column) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: calc(var(--safe-top) + 8px) var(--gutter-right) 0 var(--gutter-left);
+}
+
+.ob-top {
+  display: grid;
+  grid-template-areas:
+    'back where'
+    'index index';
+  grid-template-columns: minmax(44px, auto) 1fr;
+  /* The first row keeps its height on the first screen too, where there's no Back or label. */
+  grid-template-rows: minmax(44px, auto) auto;
+  gap: 4px 16px;
+  align-items: center;
+}
+
+.ob-top > :first-child {
+  grid-area: back;
+}
+
+.ob-where {
+  grid-area: where;
+  justify-self: end;
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+
+.ob-where__dim {
+  color: var(--dusk);
+}
+
+.ob-index {
+  grid-area: index;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+
+.ob-index span {
+  height: 2px;
+  background: var(--rule);
+  transition: background-color 480ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ob-index .is-done {
+  background: var(--ink);
+}
+
+.ob-index .is-now {
+  background: var(--dusk);
+}
+
+.ob-step {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.ob-story {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 28px 0 24px;
+}
+
+/* The story so far: the last two sentences written, small and quiet above the new one. */
+.ob-sofar {
+  max-width: 40ch;
+  color: var(--muted);
+  font-size: var(--text-label);
+  line-height: 1.4;
+}
+
+.ob-sofar .ob-answer {
+  color: rgb(242 242 238 / 0.8);
+  text-decoration: none;
+}
+
+.ob-sentence {
+  color: var(--muted);
+  font-size: clamp(1.75rem, 7.4vw, 3.5rem);
+  font-weight: 400;
+  line-height: 1.14;
+  letter-spacing: -0.028em;
+  text-wrap: pretty;
+}
+
+/* Focus moves to the sentence on each new step (for screen readers); it isn't a control. */
+.ob-sentence:focus,
+.ob-reveal-title:focus {
+  outline: none;
+}
+
+/* What the person chose: Ink, with a quiet rule under it where the blank was. */
+.ob-answer {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.ob-blank {
+  display: inline-block;
+  width: 2.6em;
+  height: 0.8em;
+  border-bottom: 2px solid var(--rule-strong);
+}
+
+/* Where the next answer goes: the one light on the screen. */
+.ob-blank--open {
+  border-bottom: 3px solid var(--glow);
+}
+
+/* Once every blank is filled, the light rests under the newest answer until Continue. */
+.ob-answer--lit {
+  text-decoration-color: var(--glow);
+  text-decoration-thickness: 3px;
+  /* One unbroken line under the whole answer, not gaps at every descender. */
+  text-decoration-skip-ink: none;
+}
+
+.ob-prompt {
+  margin-top: 6px;
+  max-width: 40ch;
+  color: var(--muted);
+  font-size: var(--text-body);
+  line-height: 1.45;
+}
+
+.ob-answers {
+  flex: 1;
+  padding-bottom: 24px;
+}
+
+.ob-count {
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+
+.ob-count strong {
+  color: var(--ink);
+  font-weight: 400;
+}
+
+.ob-part {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Interest groups: a clear break between groups, the label close to its own chips. */
+.ob-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.ob-groups .a-chips__label {
+  margin-top: 0;
+}
+
+.ob-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.ob-part {
+  gap: 8px;
+}
+
+/* Pick one (or tick): full-width rows, the answer in Ink, a square that fills Dusk. */
+.ob-rows,
+.ob-checks {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.ob-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 22px;
+  gap: 16px;
+  align-items: center;
+  min-height: 60px;
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+  font-size: var(--text-item);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ob-row input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.ob-row:has(input:focus-visible) {
+  outline: 2px solid var(--glow);
+  outline-offset: 2px;
+}
+
+.ob-row__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ob-row__hint {
+  color: var(--muted);
+  font-size: var(--text-label);
+  letter-spacing: 0;
+}
+
+.ob-row__mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--rule-strong);
+  transition:
+    background-color 180ms ease-out,
+    border-color 180ms ease-out;
+}
+
+.ob-row:hover .ob-row__mark {
+  border-color: var(--ink);
+}
+
+/* Pick one: a quiet arrow that becomes a Dusk dot on the chosen row. */
+.ob-row__pick {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--muted);
+}
+
+.ob-row__pick .arrow {
+  width: 18px;
+  height: 18px;
+  transition: transform 180ms ease-out;
+}
+
+.ob-row:hover .ob-row__pick .arrow {
+  transform: translateX(2px);
+}
+
+.ob-row:has(input:checked) .ob-row__pick .arrow {
+  display: none;
+}
+
+.ob-row:has(input:checked) .ob-row__pick::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dusk);
+}
+
+.ob-row:has(input:checked) .ob-row__mark {
+  background: var(--dusk);
+  border-color: var(--dusk);
+}
+
+.ob-row:has(input:checked) .ob-row__mark::after {
+  content: '';
+  width: 10px;
+  height: 5px;
+  border: solid var(--black);
+  border-width: 0 0 2px 2px;
+  transform: translate(0, -1px) rotate(-45deg);
+}
+
+/* A typed-in blank and the punctuation after it stay on one line together. */
+.ob-keep {
+  white-space: nowrap;
+}
+
+/* The name, typed straight into "Hi, I'm ___." */
+.ob-inline-field {
+  width: 5.5em;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-bottom: 3px solid var(--glow);
+  /* No native field styling (iOS rounds text inputs by default). */
+  appearance: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+/* Where supported, the field is exactly as wide as the name, so the full stop follows it. */
+@supports (field-sizing: content) {
+  .ob-inline-field {
+    width: auto;
+    min-width: 1ch;
+    field-sizing: content;
+  }
+}
+
+.ob-inline-field--quiet {
+  border-bottom-color: var(--rule-strong);
+}
+
+.ob-inline-field::placeholder {
+  color: var(--muted);
+}
+
+.ob-inline-field:focus,
+.ob-inline-field:focus-visible {
+  outline: none;
+  border-bottom-width: 4px;
+}
+
+.ob-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 0 calc(var(--safe-bottom) + 16px);
+  border-top: 1px solid var(--rule);
+  background: var(--black);
+}
+
+.ob-foot__note {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+/* ---------- Meet your Firefly ---------- */
+
+.ob-story--reveal {
+  gap: 20px;
+  padding-top: 32px;
+}
+
+.ob-reveal-title {
+  max-width: 13ch;
+  font-size: var(--text-display);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.ob-sparks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ob-spark {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--dusk);
+  color: var(--dusk);
+  text-decoration: none;
+  transition:
+    background-color 180ms ease-out,
+    color 180ms ease-out;
+}
+
+.ob-spark:hover {
+  background: var(--dusk);
+  color: var(--black);
+}
+
+.ob-answers--reveal {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ob-profile {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+
+/* The finished profile: one paragraph, answers in Ink, each one a link to change it. */
+.ob-para {
+  max-width: 36ch;
+  color: var(--muted);
+  font-size: var(--text-subtitle);
+  line-height: 1.45;
+  letter-spacing: -0.015em;
+}
+
+.ob-para .ob-answer {
+  text-decoration: none;
+  transition: text-decoration-color 180ms ease-out;
+}
+
+.ob-para a.ob-answer {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.ob-para a.ob-answer:hover {
+  text-decoration-color: var(--rule-strong);
+}
+
+.ob-skipped {
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+
+.ob-skipped__add {
+  display: inline-block;
+  padding-block: 12px;
+  margin-block: -12px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 4px;
+}
+
+.ob-privacy {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 32px;
+}
+
+.ob-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+
+/* ---------- Welcome ---------- */
+
+.welcome {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(200px, 1fr) auto auto;
+  min-height: 100dvh;
+  max-width: calc(var(--column) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 0 var(--gutter-right) calc(var(--safe-bottom) + 16px) var(--gutter-left);
+  overflow: hidden;
+}
+
+.welcome .field {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.welcome > :not(.field) {
+  position: relative;
+}
+
+.welcome__meadow {
+  margin-inline: calc(-1 * var(--gutter-left)) calc(-1 * var(--gutter-right));
+  border-bottom: 1px solid var(--rule);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.welcome__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px 0 8px;
+}
+
+.welcome__title {
+  max-width: 12ch;
+  font-size: var(--text-display);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.welcome__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 20px;
+}
+
+.welcome__note {
+  margin-top: 4px;
+}
+
+.tune .back {
+  margin-bottom: -8px;
+}
+
+/* ---------- Motion ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* An answer writes itself into its blank, left to right. */
+  .ob-sentence .ob-answer {
+    animation: ob-write 560ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* Going forward, the finished sentence settles into the line above as the next arrives. */
+  .ob-step .ob-sofar {
+    animation: ob-settle 620ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .ob-step .ob-sentence {
+    animation: ob-arrive 620ms cubic-bezier(0.16, 1, 0.3, 1) 60ms backwards;
+  }
+
+  /* The reveal: the profile's sentences arrive one after another. */
+  .ob--reveal .ob-para > span {
+    animation: ob-fade 700ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .ob--reveal .ob-para > span:nth-child(2) {
+    animation-delay: 70ms;
+  }
+
+  .ob--reveal .ob-para > span:nth-child(3) {
+    animation-delay: 140ms;
+  }
+
+  .ob--reveal .ob-para > span:nth-child(4) {
+    animation-delay: 210ms;
+  }
+
+  .ob--reveal .ob-para > span:nth-child(5) {
+    animation-delay: 280ms;
+  }
+
+  .ob--reveal .ob-para > span:nth-child(6) {
+    animation-delay: 350ms;
+  }
+
+  .ob--reveal .ob-para > span:nth-child(7) {
+    animation-delay: 420ms;
+  }
+
+  .ob--reveal .ob-para > span:nth-child(8) {
+    animation-delay: 490ms;
+  }
+
+  .ob--reveal .ob-para > span:nth-child(9) {
+    animation-delay: 560ms;
+  }
+
+  .ob--reveal .ob-para > span:nth-child(10) {
+    animation-delay: 630ms;
+  }
+
+  .ob--reveal .ob-para > span:nth-child(11) {
+    animation-delay: 700ms;
+  }
+
+  .ob--reveal .ob-para > span:nth-child(12) {
+    animation-delay: 770ms;
+  }
+
+  .ob--reveal .ob-para > span:nth-child(13) {
+    animation-delay: 840ms;
+  }
+
+  .ob--reveal .ob-para > span:nth-child(14) {
+    animation-delay: 910ms;
+  }
+
+  @keyframes ob-write {
+    from {
+      clip-path: inset(0 100% 0 0);
+      filter: blur(4px);
+    }
+
+    to {
+      clip-path: inset(0 0 0 0);
+      filter: blur(0);
+    }
+  }
+
+  @keyframes ob-fade {
+    from {
+      opacity: 0;
+      filter: blur(4px);
+    }
+  }
+
+  @keyframes ob-settle {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+
+  @keyframes ob-arrive {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+}
+
+@media (width >= 900px) {
+  /* The sentence on the left, its answers on the right, the action under the answers. */
+  .ob {
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+    grid-template-rows: auto 1fr auto;
+    column-gap: clamp(48px, 7vw, 96px);
+    max-width: calc(var(--wide) + 2 * var(--gutter));
+    padding-top: calc(var(--safe-top) + 24px);
+  }
+
+  .ob-top {
+    grid-template-areas: 'back index where';
+    grid-template-rows: minmax(44px, auto);
+    grid-template-columns: minmax(44px, auto) 1fr minmax(10rem, auto);
+    gap: 24px;
+    grid-column: 1 / -1;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .ob-step {
+    display: contents;
+  }
+
+  .ob-story {
+    position: sticky;
+    top: 32px;
+    grid-column: 1;
+    align-self: start;
+    padding: 72px 0 48px;
+  }
+
+  .ob-sentence {
+    font-size: clamp(2.25rem, 3.4vw, 3.5rem);
+  }
+
+  /* The name and the wish have no answers beside them: the sentence takes the whole width. */
+  .ob-step--solo .ob-story {
+    grid-column: 1 / -1;
+    position: static;
+  }
+
+  .ob-step--solo .ob-story {
+    padding-top: clamp(72px, 14dvh, 160px);
+  }
+
+  .ob-step--solo .ob-sentence {
+    max-width: 20ch;
+    font-size: clamp(2.25rem, 5vw, 4.5rem);
+  }
+
+  .ob-step--solo .ob-answers {
+    display: none;
+  }
+
+  .ob-answers {
+    grid-column: 2;
+    padding: 72px 0 48px;
+  }
+
+  .ob-foot {
+    grid-column: 2;
+    padding: 24px 0 calc(var(--safe-bottom) + 48px);
+    border-top: 1px solid var(--rule);
+  }
+
+  .ob-foot .btn {
+    width: auto;
+    min-width: 20rem;
+  }
+
+  .ob-reveal-title {
+    font-size: clamp(3.5rem, 6vw, 5.5rem);
+  }
+
+  .welcome {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: 1fr auto;
+    column-gap: 96px;
+    max-width: calc(var(--wide) + 2 * var(--gutter));
+    padding-bottom: calc(var(--safe-bottom) + 48px);
+  }
+
+  .welcome__meadow {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    margin: 0 calc(-1 * var(--gutter-right)) 0 0;
+    border-bottom: 0;
+    border-left: 1px solid var(--rule);
+  }
+
+  .welcome__copy {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: end;
+    padding-top: clamp(32px, 10dvh, 96px);
+  }
+
+  .welcome__title {
+    /* Scales with the window's height too, so the actions stay in view on a short laptop. */
+    font-size: clamp(3rem, min(6vw, 9.5dvh), 5.5rem);
+  }
+
+  .welcome__foot {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .welcome__foot .btn {
+    width: auto;
+    min-width: 20rem;
+  }
 }

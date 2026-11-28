@@ -63,31 +63,41 @@ export const EVENT_STYLES = [
 ] as const
 export type EventStyleId = (typeof EVENT_STYLES)[number]['id']
 
-/** Where the person opens up most. Ranks the feed by event size, and sizes pods. */
+/** Social energy: where the person opens up most. Ranks the feed by event size, and sizes pods. */
 export const GROUP_SIZES = [
-  { id: 'small', label: 'A small group', hint: '3 to 6 people' },
-  { id: 'medium', label: 'A room of 10 to 30', hint: 'Enough to mix, small enough to talk' },
-  { id: 'large', label: 'A bigger mixer', hint: '30 or more people' },
-  { id: 'any', label: 'No preference', hint: 'Any size works' },
+  { id: 'small', label: 'A small group', hint: '3 to 6 people', phrase: 'a small group of 3 to 6' },
+  {
+    id: 'medium',
+    label: 'A room of 10 to 30',
+    hint: 'Enough to mix, small enough to talk',
+    phrase: 'a room of 10 to 30',
+  },
+  { id: 'large', label: 'A bigger mixer', hint: '30 or more people', phrase: 'a bigger mixer' },
+  { id: 'any', label: 'No preference', hint: 'Any size works', phrase: 'any size of group' },
 ] as const
 export type GroupSizeId = (typeof GROUP_SIZES)[number]['id']
 
-/** How walking in feels. Events with a structure, and pods, are favoured for "daunting". */
+/**
+ * Personality: "You're at an event where you don't know anyone." A scenario, never a label
+ * (introvert, extrovert). `phrase` completes "Somewhere I know no one, I'd …" in the profile story.
+ * Structured events, and later pods, are favoured for the last three.
+ */
 export const APPROACHES = [
-  {
-    id: 'easy',
-    label: 'Easy. I’ll say hi first',
-    reply: 'Great. Pods will need people like you.',
-  },
+  { id: 'easy', label: 'I’ll happily start conversations', phrase: 'happily start conversations' },
   {
     id: 'warm-up',
-    label: 'Fine once someone else starts',
-    reply: 'Most people feel that way. We’ll favour events with something to do together.',
+    label: 'I’ll warm up once someone breaks the ice',
+    phrase: 'warm up once someone breaks the ice',
   },
   {
-    id: 'daunting',
-    label: 'Honestly, a bit daunting',
-    reply: 'That’s what Firefly is for. You’ll know who to look for before you walk in.',
+    id: 'one-good',
+    label: 'I’d rather have one meaningful conversation',
+    phrase: 'look for one meaningful conversation',
+  },
+  {
+    id: 'with-someone',
+    label: 'I’d feel better going with someone I know',
+    phrase: 'feel better with someone I know',
   },
 ] as const
 export type ApproachId = (typeof APPROACHES)[number]['id']
@@ -132,6 +142,49 @@ export const PACES = [
 ] as const
 export type PaceId = (typeof PACES)[number]['id']
 
+/** Personality: "When you're making plans, you're usually…". Completes "When plans get made, I'm …". */
+export const PLANNING_STYLES = [
+  { id: 'organiser', label: 'The one organising everything', phrase: 'the one organising' },
+  { id: 'joiner', label: 'Happy to join when invited', phrase: 'happy to join when invited' },
+  { id: 'spontaneous', label: 'Spontaneous and flexible', phrase: 'spontaneous and flexible' },
+  { id: 'planner', label: 'Someone who plans ahead', phrase: 'someone who plans ahead' },
+] as const
+export type PlanningId = (typeof PLANNING_STYLES)[number]['id']
+
+/** Social energy: "Your ideal Saturday with new people looks like…". */
+export const SATURDAYS = [
+  { id: 'explore', label: 'Exploring somewhere new together', phrase: 'exploring somewhere new' },
+  { id: 'cafe', label: 'A relaxed café conversation', phrase: 'a relaxed café conversation' },
+  { id: 'adventure', label: 'An active group adventure', phrase: 'an active group adventure' },
+  {
+    id: 'spontaneous',
+    label: 'A spontaneous plan with no agenda',
+    phrase: 'a spontaneous plan with no agenda',
+  },
+] as const
+export type SaturdayId = (typeof SATURDAYS)[number]['id']
+
+/**
+ * Intentions: "What kind of connections are you hoping to build?". Someone after a few close
+ * friends wants a different experience from someone after a regular weekend crowd; later, pods
+ * form by it. Completes "I'm hoping for …".
+ */
+export const CONNECTION_SHAPES = [
+  {
+    id: 'close',
+    label: 'A few really close connections',
+    phrase: 'a few really close connections',
+  },
+  {
+    id: 'circle',
+    label: 'A wider circle to hang out with',
+    phrase: 'a wider circle to hang out with',
+  },
+  { id: 'hobbies', label: 'People who share my hobbies', phrase: 'people who share my hobbies' },
+  { id: 'community', label: 'A regular community I belong to', phrase: 'a community I belong to' },
+] as const
+export type ConnectionShapeId = (typeof CONNECTION_SHAPES)[number]['id']
+
 /** Budget, defaulting to free or low cost (v3 #16). The cap comes from the city. */
 export const BUDGETS = ['free', 'low', 'any'] as const
 export type BudgetId = (typeof BUDGETS)[number]
@@ -156,9 +209,14 @@ export interface Answers {
   projectRoles: ProjectRoleId[]
   projectStage: ProjectStageId | null
   interests: InterestId[]
+  /** The 1–3 interests that matter most, always among `interests`. Ranked above the rest. */
+  topInterests: InterestId[]
   eventStyle: EventStyleId | null
   groupSize: GroupSizeId | null
   approach: ApproachId | null
+  planning: PlanningId | null
+  saturday: SaturdayId | null
+  connectionShape: ConnectionShapeId | null
   languages: LanguageId[]
   learning: LanguageId[]
   freeTimes: FreeTimeId[]
@@ -168,6 +226,11 @@ export interface Answers {
   /** "New to the city?": null when skipped. */
   newcomer: boolean | null
   accessNeeds: AccessNeedId[]
+  /** Up to five kinds of event the person would try with new people in the next month. */
+  tryActivities: InterestId[]
+  /** "I've always wanted to ___, but ___." In their own words, private, possibly empty. */
+  wishTry: string
+  wishBut: string
 }
 
 export interface Profile extends Answers {
@@ -177,6 +240,10 @@ export interface Profile extends Answers {
 }
 
 export const MAX_FIRST_NAME = 40
+export const MAX_TOP_INTERESTS = 3
+export const MAX_TRY_ACTIVITIES = 5
+/** Each half of "I've always wanted to ___, but ___." */
+export const MAX_WISH = 80
 /** Neighbourhood names come from the city list; these caps only stop junk reaching the database. */
 export const MAX_NEIGHBOURHOODS = 50
 export const MAX_NEIGHBOURHOOD_LENGTH = 60
@@ -196,9 +263,13 @@ export function pickAnswers(source: Answers): Answers {
     projectRoles: source.projectRoles,
     projectStage: source.projectStage,
     interests: source.interests,
+    topInterests: source.topInterests,
     eventStyle: source.eventStyle,
     groupSize: source.groupSize,
     approach: source.approach,
+    planning: source.planning,
+    saturday: source.saturday,
+    connectionShape: source.connectionShape,
     languages: source.languages,
     learning: source.learning,
     freeTimes: source.freeTimes,
@@ -207,6 +278,9 @@ export function pickAnswers(source: Answers): Answers {
     budget: source.budget,
     newcomer: source.newcomer,
     accessNeeds: source.accessNeeds,
+    tryActivities: source.tryActivities,
+    wishTry: source.wishTry,
+    wishBut: source.wishBut,
   }
 }
 
@@ -232,8 +306,14 @@ export const isApproach = oneOf<ApproachId>(APPROACHES)
 export const isLanguage = oneOf<LanguageId>(LANGUAGES)
 export const isFreeTime = oneOf<FreeTimeId>(FREE_TIMES)
 export const isPace = oneOf<PaceId>(PACES)
+export const isPlanning = oneOf<PlanningId>(PLANNING_STYLES)
+export const isSaturday = oneOf<SaturdayId>(SATURDAYS)
+export const isConnectionShape = oneOf<ConnectionShapeId>(CONNECTION_SHAPES)
 export const isBudget = oneOf<BudgetId>(BUDGETS)
 export const isAccessNeed = oneOf<AccessNeedId>(ACCESS_NEEDS)
+
+/** A draft may hold untrimmed text while it's typed; twice the limit only stops junk. */
+const isWish = (v: unknown): v is string => typeof v === 'string' && v.length <= MAX_WISH * 2
 
 const isNeighbourhood = (v: unknown): v is string =>
   typeof v === 'string' && v.length > 0 && v.length <= MAX_NEIGHBOURHOOD_LENGTH
@@ -281,7 +361,12 @@ function answersFrom(r: Record<string, unknown>): Answers | null {
   const pace = optional(r.pace, isPace)
   const neighbourhoods = listOf(r.neighbourhoods, isNeighbourhood, MAX_NEIGHBOURHOODS)
   const accessNeeds = listOf(r.accessNeeds, isAccessNeed)
-  const { firstName, budget, newcomer } = r
+  const topInterests = listOf(r.topInterests, isInterestId, MAX_TOP_INTERESTS)
+  const planning = optional(r.planning, isPlanning)
+  const saturday = optional(r.saturday, isSaturday)
+  const connectionShape = optional(r.connectionShape, isConnectionShape)
+  const tryActivities = listOf(r.tryActivities, isInterestId, MAX_TRY_ACTIVITIES)
+  const { firstName, budget, newcomer, wishTry, wishBut } = r
   if (
     typeof firstName !== 'string' ||
     firstName.length > MAX_FIRST_NAME * 2 ||
@@ -300,7 +385,14 @@ function answersFrom(r: Record<string, unknown>): Answers | null {
     !neighbourhoods ||
     !isBudget(budget) ||
     !(newcomer === null || typeof newcomer === 'boolean') ||
-    !accessNeeds
+    !accessNeeds ||
+    !topInterests ||
+    planning === undefined ||
+    saturday === undefined ||
+    connectionShape === undefined ||
+    !tryActivities ||
+    !isWish(wishTry) ||
+    !isWish(wishBut)
   ) {
     return null
   }
@@ -322,6 +414,13 @@ function answersFrom(r: Record<string, unknown>): Answers | null {
     budget,
     newcomer,
     accessNeeds,
+    topInterests,
+    planning,
+    saturday,
+    connectionShape,
+    tryActivities,
+    wishTry,
+    wishBut,
   }
 }
 
@@ -341,4 +440,9 @@ export function parseProfile(raw: unknown): Profile | null {
     return null
   }
   return { ...answers, firstName, cityId: r.cityId, pledgedAt: r.pledgedAt }
+}
+
+/** Tidies one half of the wish: trimmed, single spaces, at most MAX_WISH characters. */
+export function cleanWish(raw: string): string {
+  return raw.trim().replace(/\s+/g, ' ').slice(0, MAX_WISH).trim()
 }
