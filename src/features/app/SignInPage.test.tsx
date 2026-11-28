@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core'
-import { act, screen, waitFor } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeAccount } from '../../test/fakeAccount.ts'
 import { renderApp, vancouverProfile } from '../../test/renderApp.tsx'
@@ -8,15 +8,13 @@ afterEach(() => {
   localStorage.clear()
 })
 
-const RETURN_TO = `${window.location.origin}/app/sign-in`
-
 describe('welcome', () => {
   it('says what Firefly is, then offers sign-up and log-in', () => {
     renderApp('/app/welcome')
     expect(
       screen.getByRole('heading', { name: 'Your people are out there. Let’s find them.' }),
     ).toBeInTheDocument()
-    expect(screen.getByText(/we email you a sign-in link/)).toBeInTheDocument()
+    expect(screen.getByText(/an email and a password/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Get started/ })).toHaveAttribute(
       'href',
       '/app/sign-in',
@@ -29,88 +27,115 @@ describe('welcome', () => {
 })
 
 describe('signing up and logging in', () => {
-  it('emails a link back to this page, then starts onboarding once it’s opened', async () => {
+  const emailField = () => screen.getByLabelText('Email')
+  const passwordField = () => screen.getByLabelText('Password')
+
+  it('creates an account with an email and password, then starts onboarding', async () => {
     const { user, router, account } = renderApp('/app/sign-in')
-    expect(screen.getByRole('heading', { name: 'What’s your email?' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument()
+    expect(passwordField()).toHaveAttribute('autocomplete', 'new-password')
+    expect(passwordField()).toHaveAccessibleDescription('At least 8 characters.')
 
-    await user.click(screen.getByRole('button', { name: /Send link/ }))
+    await user.click(screen.getByRole('button', { name: /Create account/ }))
     expect(screen.getByRole('alert')).toHaveTextContent('Enter your email address.')
-    expect(screen.getByLabelText('What’s your email?')).toHaveAttribute('aria-invalid', 'true')
+    expect(emailField()).toHaveAttribute('aria-invalid', 'true')
+    expect(emailField()).toHaveAccessibleDescription('Enter your email address.')
+    expect(passwordField()).toHaveAccessibleDescription('At least 8 characters.')
 
-    await user.type(screen.getByLabelText('What’s your email?'), ' Sam@Example.COM ')
-    await user.click(screen.getByRole('button', { name: /Send link/ }))
-    expect(account.sent).toEqual([{ email: 'Sam@example.com', redirectTo: RETURN_TO }])
-    expect(screen.getByRole('heading', { name: 'Check your email' })).toBeInTheDocument()
-    expect(screen.getByText('Sam@example.com')).toBeInTheDocument()
+    await user.type(emailField(), ' Sam@Example.COM ')
+    await user.type(passwordField(), 'short')
+    await user.click(screen.getByRole('button', { name: /Create account/ }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Use at least 8 characters.')
+    expect(passwordField()).toHaveAttribute('aria-invalid', 'true')
+    expect(emailField()).toHaveAttribute('aria-invalid', 'false')
+    expect(account.attempts).toEqual([])
 
-    act(() => {
-      account.openLink('Sam@example.com')
-    })
+    await user.type(passwordField(), ' and long')
+    await user.click(screen.getByRole('button', { name: /Create account/ }))
+    expect(account.attempts).toEqual([
+      { kind: 'signUp', email: 'Sam@example.com', password: 'short and long' },
+    ])
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/app/start/name')
     })
     expect(account.current()?.email).toBe('Sam@example.com')
   })
 
-  it('takes someone who already has a profile straight to their feed', async () => {
+  it('logs someone who already has a profile in, straight to their feed', async () => {
     const account = fakeAccount()
+    account.profiles.set('user-sam@example.com', vancouverProfile({ firstName: 'Sam' }))
     const { user, router } = renderApp('/app/sign-in?mode=login', { account })
     expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
-    expect(screen.getByText(/send you a link to log in/)).toBeInTheDocument()
-    account.profiles.set('user-sam@example.com', vancouverProfile({ firstName: 'Sam' }))
-    await user.type(screen.getByLabelText('Welcome back'), 'sam@example.com')
-    await user.click(screen.getByRole('button', { name: /Send link/ }))
-    act(() => {
-      account.openLink('sam@example.com')
-    })
+    expect(passwordField()).toHaveAttribute('autocomplete', 'current-password')
+    expect(passwordField()).not.toHaveAccessibleDescription()
+    await user.type(emailField(), 'sam@example.com')
+    await user.type(passwordField(), 'correct horse')
+    await user.click(screen.getByRole('button', { name: /Log in/ }))
     expect(await screen.findByRole('heading', { name: 'Hi, Sam' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/app/feed')
+    expect(account.attempts.map((a) => a.kind)).toEqual(['logIn'])
   })
 
-  it('says so when a link has expired or was already used', () => {
-    renderApp('/app/sign-in#error=access_denied&error_code=otp_expired')
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'That sign-in link has expired or was already used.',
-    )
-    expect(screen.getByRole('heading', { name: 'What’s your email?' })).toBeInTheDocument()
+  it('shows and hides the password', async () => {
+    const { user } = renderApp('/app/sign-in')
+    const toggle = screen.getByRole('button', { name: 'Show password' })
+    expect(passwordField()).toHaveAttribute('type', 'password')
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    expect(passwordField()).toHaveAttribute('type', 'text')
+    await user.click(toggle)
+    expect(passwordField()).toHaveAttribute('type', 'password')
   })
 
-  it('explains each way sending can fail', async () => {
-    const account = fakeAccount()
-    const { user } = renderApp('/app/sign-in', { account })
-    await user.type(screen.getByLabelText('What’s your email?'), 'sam@example.com')
-    const send = () => user.click(screen.getByRole('button', { name: /Send link/ }))
-
-    account.fail.sendLink = 'rate-limited'
-    await send()
-    expect(screen.getByRole('alert')).toHaveTextContent('Too many tries.')
-    account.fail.sendLink = 'network'
-    await send()
-    expect(screen.getByRole('alert')).toHaveTextContent('You seem to be offline.')
-    account.fail.sendLink = 'unavailable'
-    await send()
-    expect(screen.getByRole('alert')).toHaveTextContent('We couldn’t send a link right now.')
-    expect(screen.getByRole('heading', { name: 'What’s your email?' })).toBeInTheDocument()
-  })
-
-  it('sends a new link, or goes back to change the email', async () => {
-    const account = fakeAccount()
-    const { user } = renderApp('/app/sign-in', { account })
-    await user.type(screen.getByLabelText('What’s your email?'), 'sam@example.com')
-    await user.click(screen.getByRole('button', { name: /Send link/ }))
-
-    await user.click(screen.getByRole('button', { name: 'Send a new link' }))
-    expect(screen.getByText('New link sent.')).toBeInTheDocument()
-    expect(account.sent).toHaveLength(2)
-
-    account.fail.sendLink = 'network'
-    await user.click(screen.getByRole('button', { name: 'Send a new link' }))
-    expect(screen.queryByText('New link sent.')).not.toBeInTheDocument()
-    expect(screen.getByRole('alert')).toHaveTextContent('You seem to be offline.')
-
-    await user.click(screen.getByRole('button', { name: 'Use a different email' }))
-    expect(screen.getByLabelText('What’s your email?')).toHaveValue('sam@example.com')
+  it('switches between creating an account and logging in, clearing any error', async () => {
+    const { user, router } = renderApp('/app/sign-in')
+    await user.click(screen.getByRole('button', { name: /Create account/ }))
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Log in' }))
+    expect(router.state.location.search).toBe('?mode=login')
+    expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Create an account' }))
+    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument()
+  })
+
+  it('explains each way creating an account can fail', async () => {
+    const account = fakeAccount()
+    const { user } = renderApp('/app/sign-in', { account })
+    await user.type(emailField(), 'sam@example.com')
+    await user.type(passwordField(), 'password1')
+    const submit = () => user.click(screen.getByRole('button', { name: /Create account/ }))
+
+    account.fail.signUp = 'taken'
+    await submit()
+    expect(screen.getByRole('alert')).toHaveTextContent('already an account with this email')
+    expect(emailField()).toHaveAccessibleDescription(/already an account/)
+    account.fail.signUp = 'weak-password'
+    await submit()
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose a stronger password')
+    expect(passwordField()).toHaveAttribute('aria-invalid', 'true')
+    account.fail.signUp = 'rate-limited'
+    await submit()
+    expect(screen.getByRole('alert')).toHaveTextContent('Too many tries.')
+    account.fail.signUp = 'network'
+    await submit()
+    expect(screen.getByRole('alert')).toHaveTextContent('You seem to be offline.')
+    account.fail.signUp = 'unavailable'
+    await submit()
+    expect(screen.getByRole('alert')).toHaveTextContent('We couldn’t sign you in right now.')
+    expect(screen.getByRole('button', { name: /Create account/ })).toBeEnabled()
+    expect(account.current()).toBeNull()
+  })
+
+  it('says when the email and password don’t match', async () => {
+    const account = fakeAccount()
+    account.fail.logIn = 'wrong-password'
+    const { user } = renderApp('/app/sign-in?mode=login', { account })
+    await user.type(emailField(), 'sam@example.com')
+    await user.type(passwordField(), 'not my password')
+    await user.click(screen.getByRole('button', { name: /Log in/ }))
+    expect(screen.getByRole('alert')).toHaveTextContent('That email and password don’t match.')
+    expect(account.current()).toBeNull()
   })
 
   it('goes back to the landing page on the web, and the welcome screen in the apps', async () => {

@@ -1,4 +1,4 @@
-import type { Account, AccountService, LinkFailure } from '../data/account.ts'
+import type { Account, AccountService, AuthFailure } from '../data/account.ts'
 import type { Profile } from '../lib/profile.ts'
 
 export const TEST_ACCOUNT: Account = { userId: 'user-1', email: 'alex@example.com' }
@@ -20,17 +20,19 @@ export function fakeAccount({ account = null, profile = null }: Options = {}) {
   const cache = new Map(profiles)
   const listeners = new Set<(account: Account | null) => void>()
   const fail: {
-    sendLink: LinkFailure | null
+    signUp: AuthFailure | null
+    logIn: AuthFailure | null
     loadProfile: boolean
     saveProfile: boolean
     deleteAccount: boolean
   } = {
-    sendLink: null,
+    signUp: null,
+    logIn: null,
     loadProfile: false,
     saveProfile: false,
     deleteAccount: false,
   }
-  const sent: { email: string; redirectTo: string }[] = []
+  const attempts: { kind: 'signUp' | 'logIn'; email: string; password: string }[] = []
   let releaseLoad: (() => void) | null = null
   const control = { holdLoad: false }
 
@@ -47,9 +49,17 @@ export function fakeAccount({ account = null, profile = null }: Options = {}) {
         listeners.delete(listener)
       }
     },
-    sendLink(email, redirectTo) {
-      sent.push({ email, redirectTo })
-      return Promise.resolve(fail.sendLink ? { ok: false, reason: fail.sendLink } : { ok: true })
+    signUp(email, password) {
+      attempts.push({ kind: 'signUp', email, password })
+      if (fail.signUp) return Promise.resolve({ ok: false, reason: fail.signUp })
+      setAccount({ userId: `user-${email}`, email })
+      return Promise.resolve({ ok: true })
+    },
+    logIn(email, password) {
+      attempts.push({ kind: 'logIn', email, password })
+      if (fail.logIn) return Promise.resolve({ ok: false, reason: fail.logIn })
+      setAccount({ userId: `user-${email}`, email })
+      return Promise.resolve({ ok: true })
     },
     signOut() {
       cache.clear()
@@ -85,14 +95,10 @@ export function fakeAccount({ account = null, profile = null }: Options = {}) {
     service,
     fail,
     control,
-    sent,
+    attempts,
     profiles,
     cache,
     signIn: setAccount,
-    /** What opening the emailed link does: the person comes back signed in. */
-    openLink: (email: string) => {
-      setAccount({ userId: `user-${email}`, email })
-    },
     release: () => releaseLoad?.(),
     current: () => current,
   }

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { fakeSupabase, openLink, type FakeSupabase } from './fakeSupabase.ts'
+import { fakeSupabase, type FakeSupabase } from './fakeSupabase.ts'
 
 // The launch flow (workflow/v4-user-flow.md): sign up → onboarding → personal feed → going.
 // Events are the made-up examples until the event pipeline is live; Supabase is faked at the
@@ -19,16 +19,6 @@ async function expectNoSideScroll(page: Page) {
   expect(scrollWidth).toBeLessThanOrEqual(clientWidth)
 }
 
-/** Opens the last sign-in link, as tapping it in the email would. */
-async function openEmailedLink(page: Page, supabase: FakeSupabase) {
-  const sent = supabase.sent.at(-1)
-  if (!sent) throw new Error('no link was sent')
-  expect(sent.redirectTo).toMatch(/\/app\/sign-in$/)
-  // A link from an email is a fresh page load, not a change to the page already open.
-  await page.goto('about:blank')
-  await page.goto(openLink(sent))
-}
-
 async function onboard(page: Page): Promise<FakeSupabase> {
   const supabase = await fakeSupabase(page)
   await page.goto('/app')
@@ -36,11 +26,12 @@ async function onboard(page: Page): Promise<FakeSupabase> {
   await expectAccessible(page)
   await page.getByRole('link', { name: 'Get started' }).click()
 
-  await page.getByLabel('What’s your email?').fill('sam@example.com')
-  await page.getByRole('button', { name: 'Send link' }).click()
-  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
+  await page.getByLabel('Email').fill('sam@example.com')
+  await page.getByLabel('Password').fill('tall pine trees')
   await expectAccessible(page)
-  await openEmailedLink(page, supabase)
+  await expectNoSideScroll(page)
+  await page.getByRole('button', { name: 'Create account' }).click()
 
   // The profile, written as you go: a first name typed into the sentence, then the pledge.
   await expect(page).toHaveURL(/\/app\/start\/name$/)
@@ -102,7 +93,7 @@ test.describe('launch flow', () => {
     page,
   }) => {
     const supabase = await onboard(page)
-    expect(supabase.sent.map((s) => s.email)).toEqual(['sam@example.com'])
+    expect(supabase.attempts).toEqual([{ kind: 'signUp', email: 'sam@example.com' }])
     expect([...supabase.rows.values()]).toEqual([
       expect.objectContaining({
         first_name: 'Sam',
@@ -160,24 +151,23 @@ test.describe('launch flow', () => {
     expect(await page.evaluate(() => localStorage.length)).toBe(0)
   })
 
-  test('logs back in with a link, straight to the feed', async ({ page }) => {
-    const supabase = await onboard(page)
+  test('logs back in with the password, straight to the feed', async ({ page }) => {
+    await onboard(page)
     await page.getByRole('link', { name: 'You', exact: true }).click()
     await page.getByRole('button', { name: 'Log out' }).click()
     await expect(page).toHaveURL(/\/app\/welcome$/)
     await page.getByRole('link', { name: 'I already have an account' }).click()
-    await page.getByLabel('Welcome back').fill('sam@example.com')
-    await page.getByRole('button', { name: 'Send link' }).click()
-    await openEmailedLink(page, supabase)
-    await expect(page.getByRole('heading', { name: 'Hi, Sam' })).toBeVisible()
-    expect(new URL(page.url()).hash).toBe('')
-  })
+    await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
+    await page.getByLabel('Email').fill('sam@example.com')
 
-  test('says so when a link has expired', async ({ page }) => {
-    await fakeSupabase(page)
-    await page.goto('/app/sign-in#error=access_denied&error_code=otp_expired')
-    await expect(page.getByRole('alert')).toContainText('expired or was already used')
+    await page.getByLabel('Password').fill('wrong password')
+    await page.getByRole('button', { name: 'Log in' }).click()
+    await expect(page.getByRole('alert')).toContainText('That email and password don’t match.')
     await expectAccessible(page)
+
+    await page.getByLabel('Password').fill('tall pine trees')
+    await page.getByRole('button', { name: 'Log in' }).click()
+    await expect(page.getByRole('heading', { name: 'Hi, Sam' })).toBeVisible()
   })
 
   test('navigation is a bottom tab bar on phones and a header on wide screens', async ({
