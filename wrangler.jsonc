@@ -9,4 +9,7 @@
     // /app/sign-in (where the emailed sign-in link lands) must serve index.html, not a 404.
     "not_found_handling": "single-page-application",
   },
+  // Pull request builds run `npx wrangler preview`, which needs this block (it may stay empty:
+  // assets and compatibility settings above apply to previews too).
+  "previews": {},
 }
