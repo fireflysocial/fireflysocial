@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { makeProfile } from '../test/fixtures.ts'
-import { cleanFirstName, parseAnswers, parseProfile, pickAnswers, wantsProject } from './profile.ts'
+import {
+  cleanFirstName,
+  cleanWish,
+  MAX_WISH,
+  parseAnswers,
+  parseProfile,
+  pickAnswers,
+  wantsProject,
+} from './profile.ts'
 
 describe('cleanFirstName', () => {
   it('trims and collapses spaces', () => {
@@ -29,7 +37,14 @@ const full = makeProfile({
   projectStage: 'idea',
   eventStyle: 'activity',
   groupSize: 'small',
-  approach: 'daunting',
+  approach: 'with-someone',
+  planning: 'planner',
+  saturday: 'explore',
+  connectionShape: 'hobbies',
+  topInterests: ['pottery'],
+  tryActivities: ['climbing', 'yoga'],
+  wishTry: 'learn to ski',
+  wishBut: 'nobody I know skis',
   languages: ['english', 'punjabi'],
   learning: ['french'],
   freeTimes: ['weekend-days'],
@@ -86,8 +101,24 @@ describe('parseProfile', () => {
     ['an unknown access need', { ...full, accessNeeds: ['jetpack'] }],
     ['a non-list', { ...full, accessNeeds: 'step-free' }],
     ['a missing single answer', { ...full, pace: undefined }],
+    ['the retired approach answer', { ...full, approach: 'daunting' }],
+    ['an unknown planning style', { ...full, planning: 'chaotic' }],
+    ['an unknown Saturday', { ...full, saturday: 'sleeping' }],
+    ['an unknown connection shape', { ...full, connectionShape: 'romance' }],
+    ['too many top interests', { ...full, topInterests: ['pottery', 'trivia', 'hiking', 'yoga'] }],
+    ['an unknown thing to try', { ...full, tryActivities: ['skydiving'] }],
+    ['a non-string wish', { ...full, wishTry: 3 }],
+    ['an absurdly long wish', { ...full, wishBut: 'x'.repeat(161) }],
   ])('rejects %s', (_label, raw) => {
     expect(parseProfile(raw)).toBeNull()
+  })
+})
+
+describe('cleanWish', () => {
+  it('trims, collapses spaces and caps the length', () => {
+    expect(cleanWish('  learn   to ski  ')).toBe('learn to ski')
+    expect(cleanWish('x'.repeat(100))).toHaveLength(MAX_WISH)
+    expect(cleanWish('   ')).toBe('')
   })
 })
 

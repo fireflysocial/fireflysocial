@@ -1,6 +1,8 @@
-import { MIN_INTERESTS } from './interests.ts'
+import { MAX_INTERESTS, MIN_INTERESTS } from './interests.ts'
 import {
   cleanFirstName,
+  cleanWish,
+  MAX_TOP_INTERESTS,
   parseAnswers,
   pickAnswers,
   wantsProject,
@@ -9,44 +11,64 @@ import {
 } from './profile.ts'
 
 /**
- * Onboarding, after sign-up: one question per screen, grouped into short sections with a progress
- * bar, ending on the feed. Only the pledge, a first name and three interests are required; every
- * other screen can be skipped. Screens that don't apply (the project questions, unless the person
- * wants a co-founder or collaborators) are left out.
+ * Onboarding, after sign-up (decided 2026-11-28): a hello, then six dimensions of two screens
+ * each, then "Meet your Firefly". Every screen is one sentence of a first-person profile that the
+ * person completes by tapping; the last screen is the whole paragraph. Only a first name, the
+ * pledge and three interests are required; everything else has Skip. Work, project, languages,
+ * new-in-town, accessibility and event style are asked later, from You ("Tune your feed").
  */
-export const SECTIONS = ['basics', 'goals', 'into', 'meeting', 'time', 'extras'] as const
+export const SECTIONS = [
+  'hello',
+  'interests',
+  'personality',
+  'energy',
+  'intentions',
+  'lifestyle',
+  'experiences',
+  'firefly',
+] as const
 export type SectionId = (typeof SECTIONS)[number]
 
-export const SECTION_LABELS: Record<SectionId, string> = {
-  basics: 'About you',
-  goals: 'What you’re after',
-  into: 'What you’re into',
-  meeting: 'How you like to meet',
-  time: 'Fitting it in',
-  extras: 'Last bits',
-}
+/** The six dimensions of a Firefly profile, in order, with the line that explains each. */
+export const DIMENSIONS = [
+  { id: 'interests', label: 'Interests', about: 'What you genuinely enjoy' },
+  { id: 'personality', label: 'Personality', about: 'How you think and interact' },
+  { id: 'energy', label: 'Social energy', about: 'How you like to connect' },
+  { id: 'intentions', label: 'Intentions', about: 'Who you hope to meet' },
+  { id: 'lifestyle', label: 'Lifestyle', about: 'When and where you go out' },
+  { id: 'experiences', label: 'Experiences', about: 'What you’d love to try' },
+] as const satisfies readonly { id: SectionId; label: string; about: string }[]
+export type Dimension = (typeof DIMENSIONS)[number]
+export type DimensionId = Dimension['id']
 
 export const STEPS = [
-  { id: 'pledge', section: 'basics', required: true },
-  { id: 'name', section: 'basics', required: true },
-  { id: 'brings', section: 'goals', required: false },
-  { id: 'work', section: 'goals', required: false },
-  { id: 'project', section: 'goals', required: false },
-  { id: 'interests', section: 'into', required: true },
-  { id: 'style', section: 'into', required: false },
-  { id: 'groups', section: 'meeting', required: false },
-  { id: 'approach', section: 'meeting', required: false },
-  { id: 'languages', section: 'meeting', required: false },
-  { id: 'free', section: 'time', required: false },
-  { id: 'pace', section: 'time', required: false },
-  { id: 'places', section: 'time', required: false },
-  { id: 'budget', section: 'time', required: false },
-  { id: 'newcomer', section: 'extras', required: false },
-  { id: 'access', section: 'extras', required: false },
+  { id: 'name', section: 'hello', required: true },
+  { id: 'pledge', section: 'hello', required: true },
+  { id: 'interests', section: 'interests', required: true },
+  { id: 'favourites', section: 'interests', required: false },
+  { id: 'approach', section: 'personality', required: false },
+  { id: 'planning', section: 'personality', required: false },
+  { id: 'saturday', section: 'energy', required: false },
+  { id: 'groups', section: 'energy', required: false },
+  { id: 'intents', section: 'intentions', required: false },
+  { id: 'shape', section: 'intentions', required: false },
+  { id: 'when', section: 'lifestyle', required: false },
+  { id: 'where', section: 'lifestyle', required: false },
+  { id: 'try', section: 'experiences', required: false },
+  { id: 'wish', section: 'experiences', required: false },
+  { id: 'firefly', section: 'firefly', required: false },
 ] as const satisfies readonly { id: string; section: SectionId; required: boolean }[]
 
 export type Step = (typeof STEPS)[number]
 export type StepId = Step['id']
+
+/** The screen that shows the finished profile, and where editing an answer returns to. */
+export const REVEAL: StepId = 'firefly'
+
+/** Where a step lives. With `thenReveal`, Continue goes back to the finished profile. */
+export function stepUrl(step: StepId, thenReveal = false): string {
+  return `/app/start/${step}${thenReveal ? `?then=${REVEAL}` : ''}`
+}
 
 export interface Draft extends Answers {
   adult: boolean
@@ -63,9 +85,13 @@ export function emptyDraft(): Draft {
     projectRoles: [],
     projectStage: null,
     interests: [],
+    topInterests: [],
     eventStyle: null,
     groupSize: null,
     approach: null,
+    planning: null,
+    saturday: null,
+    connectionShape: null,
     languages: [],
     learning: [],
     freeTimes: [],
@@ -75,6 +101,9 @@ export function emptyDraft(): Draft {
     budget: 'low',
     newcomer: null,
     accessNeeds: [],
+    tryActivities: [],
+    wishTry: '',
+    wishBut: '',
   }
 }
 
@@ -97,28 +126,19 @@ export function isStepId(value: unknown): value is StepId {
   return STEPS.some((step) => step.id === value)
 }
 
-/** The screens this person sees, in order. */
-export function visibleSteps(draft: Draft): Step[] {
-  return STEPS.filter((step) => step.id !== 'project' || wantsProject(draft.intents))
-}
-
-/** The screen to show for `id`: itself, or the next one that applies if it's been left out. */
-export function resolveStep(id: StepId, draft: Draft): Step {
-  const from = STEPS.findIndex((step) => step.id === id)
-  const visible = visibleSteps(draft)
-  const step = STEPS.slice(from).find((s) => visible.includes(s))
-  // Only the project step is ever left out, and the steps after it always show.
+export function stepById(id: StepId): Step {
+  // Every StepId names a step, so the lookup always finds one.
   /* v8 ignore next -- @preserve */
-  return step ?? STEPS[0]
+  return STEPS.find((step) => step.id === id) ?? STEPS[0]
 }
 
 /** Whether a step's required answers are in. Optional steps are always complete. */
 export function stepComplete(id: StepId, draft: Draft): boolean {
   switch (id) {
-    case 'pledge':
-      return draft.adult && draft.pledge
     case 'name':
       return cleanFirstName(draft.firstName) !== null
+    case 'pledge':
+      return draft.adult && draft.pledge
     case 'interests':
       return draft.interests.length >= MIN_INTERESTS
     default:
@@ -129,32 +149,31 @@ export function stepComplete(id: StepId, draft: Draft): boolean {
 /** Whether the person has answered an optional step (so its button says Continue, not Skip). */
 export function stepAnswered(id: StepId, draft: Draft): boolean {
   switch (id) {
-    case 'brings':
-      return draft.intents.length > 0
-    case 'work':
-      return draft.workArea !== null
-    case 'project':
-      return draft.projectRoles.length > 0 || draft.projectStage !== null
-    case 'style':
-      return draft.eventStyle !== null
-    case 'groups':
-      return draft.groupSize !== null
+    case 'favourites':
+      return draft.topInterests.length > 0
     case 'approach':
       return draft.approach !== null
-    case 'languages':
-      return draft.languages.length > 0 || draft.learning.length > 0
-    case 'free':
-      return draft.freeTimes.length > 0
-    case 'pace':
-      return draft.pace !== null
-    case 'places':
+    case 'planning':
+      return draft.planning !== null
+    case 'saturday':
+      return draft.saturday !== null
+    case 'groups':
+      return draft.groupSize !== null
+    case 'intents':
+      return draft.intents.length > 0
+    case 'shape':
+      return draft.connectionShape !== null
+    case 'when':
+      return draft.freeTimes.length > 0 || draft.pace !== null
+    // The budget always has an answer, so this screen is answered once a neighbourhood is in.
+    case 'where':
       return draft.neighbourhoods.length > 0
-    case 'newcomer':
-      return draft.newcomer !== null
-    case 'access':
-      return draft.accessNeeds.length > 0
+    case 'try':
+      return draft.tryActivities.length > 0
+    case 'wish':
+      return cleanWish(draft.wishTry) !== '' || cleanWish(draft.wishBut) !== ''
     default:
-      // Required steps, and the budget, which always has an answer (free or low cost).
+      // Required steps, and the reveal.
       return true
   }
 }
@@ -164,18 +183,31 @@ export function firstIncompleteStep(draft: Draft): StepId | null {
   return STEPS.find((step) => !stepComplete(step.id, draft))?.id ?? null
 }
 
-/** Where a visible step sits: its section, its place among the screens, and what comes next. */
-export function stepPosition(step: Step, draft: Draft) {
-  const visible = visibleSteps(draft)
-  const index = visible.indexOf(step)
+/** Where a step sits: its dimension, its place among the screens, and what comes before and next. */
+export function stepPosition(step: Step) {
+  const index = STEPS.indexOf(step)
+  const inSection = STEPS.filter((s) => s.section === step.section)
+  const dimension = DIMENSIONS.find((d) => d.id === step.section) ?? null
   return {
     /** 1-based number of this screen. */
     number: index + 1,
-    total: visible.length,
-    sectionLabel: SECTION_LABELS[step.section],
-    sectionNumber: SECTIONS.indexOf(step.section) + 1,
-    next: visible[index + 1]?.id ?? null,
+    total: STEPS.length,
+    /** The dimension (null for the hello and the reveal) and its 1-based number out of six. */
+    dimension,
+    dimensionNumber: dimension ? DIMENSIONS.indexOf(dimension) + 1 : 0,
+    /** 1-based place of this screen within its section, and the section's size. */
+    inSection: inSection.indexOf(step) + 1,
+    sectionSize: inSection.length,
+    previous: STEPS[index - 1]?.id ?? null,
+    next: STEPS[index + 1]?.id ?? null,
   }
+}
+
+/** How many of the six dimensions are behind the person on this step (for the index line). */
+export function dimensionsDone(step: Step): number {
+  if (step.section === 'hello') return 0
+  if (step.section === 'firefly') return DIMENSIONS.length
+  return DIMENSIONS.findIndex((d) => d.id === step.section)
 }
 
 /** Builds the profile from a finished draft. Throws if a required answer is missing. */
@@ -185,13 +217,19 @@ export function toProfile(draft: Draft, cityId: string, pledgedAt: string): Prof
     throw new Error('Onboarding is not finished')
   }
   const answers = pickAnswers(draft)
-  const project = wantsProject(draft.intents)
+  const project = wantsProject(answers.intents)
   return {
     ...answers,
     firstName,
     // Project answers only mean something to people looking for a co-founder or collaborators.
     projectRoles: project ? answers.projectRoles : [],
     projectStage: project ? answers.projectStage : null,
+    // Favourites are only ever among the person's interests, even after un-picking one.
+    topInterests: answers.topInterests
+      .filter((id) => answers.interests.includes(id))
+      .slice(0, MAX_TOP_INTERESTS),
+    wishTry: cleanWish(answers.wishTry),
+    wishBut: cleanWish(answers.wishBut),
     cityId,
     pledgedAt,
   }
@@ -200,4 +238,16 @@ export function toProfile(draft: Draft, cityId: string, pledgedAt: string): Prof
 /** Adds or removes one item from a list of picks. */
 export function toggle<T>(list: readonly T[], item: T): T[] {
   return list.includes(item) ? list.filter((x) => x !== item) : [...list, item]
+}
+
+/** Like toggle, but adding stops at `max` (removing always works). */
+export function toggleUpTo<T>(list: readonly T[], item: T, max: number): T[] {
+  if (!list.includes(item) && list.length >= max) return [...list]
+  return toggle(list, item)
+}
+
+/** Picking interests: un-picking one also drops it from the favourites. */
+export function toggleInterest(draft: Draft, id: Draft['interests'][number]): Partial<Draft> {
+  const interests = toggleUpTo(draft.interests, id, MAX_INTERESTS)
+  return { interests, topInterests: draft.topInterests.filter((t) => interests.includes(t)) }
 }

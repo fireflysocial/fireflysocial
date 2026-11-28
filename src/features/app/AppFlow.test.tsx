@@ -31,12 +31,12 @@ describe('routing', () => {
   it('sends someone signed in but not onboarded to onboarding', async () => {
     const fresh = renderApp('/app/plans', { signedIn: true })
     await waitFor(() => {
-      expect(fresh.router.state.location.pathname).toBe('/app/start/pledge')
+      expect(fresh.router.state.location.pathname).toBe('/app/start/name')
     })
     fresh.unmount()
     const { router } = renderApp('/app', { signedIn: true })
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/app/start/pledge')
+      expect(router.state.location.pathname).toBe('/app/start/name')
     })
   })
 
@@ -52,7 +52,7 @@ describe('routing', () => {
     welcome.unmount()
     const signIn = renderApp('/app/sign-in', { signedIn: true })
     await waitFor(() => {
-      expect(signIn.router.state.location.pathname).toBe('/app/start/pledge')
+      expect(signIn.router.state.location.pathname).toBe('/app/start/name')
     })
   })
 
@@ -140,7 +140,7 @@ describe('loading the profile', () => {
 })
 
 describe('You', () => {
-  it('shows the person’s answers and how they’re stored', () => {
+  it('shows the person’s Firefly, what tunes the feed, and how it’s stored', () => {
     renderApp('/app/you', {
       profile: vancouverProfile({
         intents: ['friends'],
@@ -151,33 +151,43 @@ describe('You', () => {
         languages: ['english', 'korean'],
         freeTimes: ['weekend-days'],
         pace: 'weekly',
+        newcomer: false,
         accessNeeds: ['quieter'],
       }),
     })
     expect(screen.getByRole('heading', { name: 'Alex' })).toBeInTheDocument()
     for (const text of [
-      'New friends',
+      'board games, language exchange and pottery',
+      'warm up once someone breaks the ice',
+      'a small group of 3 to 6',
+      'new friends',
+      'weekend days',
       'Design & creative',
-      'Board games, Language exchange, Pottery',
       'A talk, then chatting',
-      'A small group',
-      'Fine once someone else starts',
       'English, Korean',
-      'Weekend days',
-      'Once a week',
+      'No',
       'Quieter venues',
       'Signed in as alex@example.com',
     ]) {
       expect(screen.getByText(text)).toBeInTheDocument()
     }
-    expect(screen.getByText('Not set')).toBeInTheDocument()
     expect(
       screen.getByText(/saved to your Firefly account, and only you can see them/),
     ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Change your answers' })).toHaveAttribute(
       'href',
-      '/app/start/name',
+      '/app/start/firefly',
     )
+    expect(screen.getByRole('link', { name: 'Tune your feed' })).toHaveAttribute(
+      'href',
+      '/app/you/tune',
+    )
+  })
+
+  it('says when a tuning answer isn’t set, and when someone is new in town', () => {
+    renderApp('/app/you', { profile: vancouverProfile({ newcomer: true }) })
+    expect(screen.getByText('Yes')).toBeInTheDocument()
+    expect(screen.getAllByText('Not set')).toHaveLength(4)
   })
 
   it('logs out, clearing what this device kept', async () => {

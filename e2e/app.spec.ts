@@ -42,20 +42,15 @@ async function onboard(page: Page): Promise<FakeSupabase> {
   await expectAccessible(page)
   await openEmailedLink(page, supabase)
 
-  await expect(page).toHaveURL(/\/app\/start\/pledge$/)
+  // The profile, written as you go: a first name typed into the sentence, then the pledge.
+  await expect(page).toHaveURL(/\/app\/start\/name$/)
+  await page.getByLabel('Your first name').fill('Sam')
+  await page.getByRole('button', { name: 'Continue' }).click()
   await page.getByLabel('I’m 18 or older').check()
   await page.getByLabel(/good intent/).check()
-  await page.getByRole('button', { name: 'Continue' }).click()
-
-  await page.getByLabel('What’s your first name?').fill('Sam')
-  await page.getByRole('button', { name: 'Continue' }).click()
-
-  await page.getByRole('button', { name: 'New friends' }).click()
-  await page.getByRole('button', { name: 'Continue' }).click()
-
-  await page.getByLabel('Building my own thing').check()
-  await expectAccessible(page)
-  await expectNoSideScroll(page)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'I’m 18 or older, and here with good intent.',
+  )
   await page.getByRole('button', { name: 'Continue' }).click()
 
   for (const name of ['Board games', 'Language exchange', 'Pottery']) {
@@ -64,18 +59,36 @@ async function onboard(page: Page): Promise<FakeSupabase> {
   await expectAccessible(page)
   await expectNoSideScroll(page)
   await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('button', { name: 'Pottery' }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
 
-  // The rest is optional: skip through, answering one on the way.
-  for (let screen = 0; screen < 4; screen++)
+  // A scenario question, answered by tapping a row.
+  await page.getByLabel('I’ll warm up once someone breaks the ice').check()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('warm up once someone')
+  await expectAccessible(page)
+  await expectNoSideScroll(page)
+  await page.getByRole('button', { name: 'Continue' }).click()
+
+  // The rest is optional: skip through to the Firefly, answering one on the way.
+  for (let screen = 0; screen < 5; screen++) {
     await page.getByRole('button', { name: 'Skip' }).click()
+  }
   await page.getByRole('button', { name: 'Weekday evenings' }).click()
   await page.getByRole('button', { name: 'Continue' }).click()
-  for (let screen = 0; screen < 2; screen++)
+  for (let screen = 0; screen < 2; screen++) {
     await page.getByRole('button', { name: 'Skip' }).click()
-  await page.getByRole('button', { name: 'Continue' }).click()
-  await page.getByRole('button', { name: 'Skip' }).click()
+  }
+  await page.getByLabel('I’ve always wanted to…').fill('learn to ski')
   await expectNoSideScroll(page)
-  await page.getByRole('button', { name: 'Show my feed' }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
+
+  await expect(
+    page.getByRole('heading', { name: 'This is your kind of spark, Sam.' }),
+  ).toBeVisible()
+  await expect(page.getByText('learn to ski')).toBeVisible()
+  await expectAccessible(page)
+  await expectNoSideScroll(page)
+  await page.getByRole('button', { name: 'Show my first events' }).click()
   await expect(page).toHaveURL(/\/app\/feed$/)
   return supabase
 }
@@ -93,10 +106,12 @@ test.describe('launch flow', () => {
     expect([...supabase.rows.values()]).toEqual([
       expect.objectContaining({
         first_name: 'Sam',
-        intents: ['friends'],
-        work_area: 'building',
         interests: ['board-games', 'language-exchange', 'pottery'],
+        top_interests: ['pottery'],
+        approach: 'warm-up',
         free_times: ['weekday-evenings'],
+        wish_try: 'learn to ski',
+        wish_but: '',
       }),
     ])
     await expect(page.getByRole('heading', { name: 'Hi, Sam' })).toBeVisible()
@@ -180,5 +195,39 @@ test.describe('launch flow', () => {
       expect(Math.round(box.y + box.height)).toBe(viewport.height)
       await expect(page.getByText('Ranked by what you told us')).toBeHidden()
     }
+  })
+})
+
+/** Counts painted pixels on the welcome meadow, to prove the fireflies actually drew. */
+function paintedPixels(page: Page) {
+  return page.evaluate(() => {
+    const canvas = document.querySelector('canvas')
+    const context = canvas?.getContext('2d')
+    if (!canvas || !context) return 0
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
+    let painted = 0
+    for (let i = 3; i < data.length; i += 4) if ((data[i] ?? 0) > 0) painted++
+    return painted
+  })
+}
+
+test.describe('welcome', () => {
+  test('draws the night meadow above the words', async ({ page }) => {
+    await fakeSupabase(page)
+    await page.goto('/app/welcome')
+    await expect(page.getByRole('heading', { name: /Your people are out there/ })).toBeVisible()
+    await expect.poll(() => paintedPixels(page)).toBeGreaterThan(0)
+    await expectNoSideScroll(page)
+  })
+
+  test.describe('with reduced motion', () => {
+    test.use({ reducedMotion: 'reduce' })
+
+    test('still draws one quiet frame of the meadow', async ({ page }) => {
+      await fakeSupabase(page)
+      await page.goto('/app/welcome')
+      await expect.poll(() => paintedPixels(page)).toBeGreaterThan(0)
+      await expect(page.getByRole('link', { name: /Get started/ })).toBeVisible()
+    })
   })
 })

@@ -252,7 +252,7 @@ select lives_ok(
              'board-games', 'trivia', 'pottery', 'drawing', 'writing', 'supper-clubs',
              'coffee-meetups', 'language-exchange', 'book-clubs', 'workshops', 'hiking',
              'walking-groups', 'volunteering', 'newcomer-meetups'],
-       'mix', 'any', 'daunting',
+       'mix', 'any', 'with-someone',
        array['english', 'french', 'spanish', 'mandarin', 'cantonese', 'punjabi', 'hindi',
              'tagalog', 'korean', 'japanese', 'vietnamese', 'farsi', 'arabic', 'portuguese',
              'german', 'italian', 'russian', 'ukrainian'],

@@ -74,6 +74,30 @@ typography:
     fontSize: '0.8125rem'
     fontWeight: 400
     lineHeight: 1.4
+  app-display:
+    fontFamily: 'Host Grotesk, system-ui, Segoe UI, Roboto, sans-serif'
+    fontSize: 'clamp(2.25rem, 10vw, 3.5rem)'
+    fontWeight: 400
+    lineHeight: 0.98
+    letterSpacing: '-0.04em'
+  sentence:
+    fontFamily: 'Host Grotesk, system-ui, Segoe UI, Roboto, sans-serif'
+    fontSize: 'clamp(1.75rem, 7.4vw, 3.5rem)'
+    fontWeight: 400
+    lineHeight: 1.14
+    letterSpacing: '-0.028em'
+  sentence-wide:
+    fontFamily: 'Host Grotesk, system-ui, Segoe UI, Roboto, sans-serif'
+    fontSize: 'clamp(2.25rem, 3.4vw, 3.5rem)'
+    fontWeight: 400
+    lineHeight: 1.14
+    letterSpacing: '-0.028em'
+  profile:
+    fontFamily: 'Host Grotesk, system-ui, Segoe UI, Roboto, sans-serif'
+    fontSize: '1.375rem'
+    fontWeight: 400
+    lineHeight: 1.45
+    letterSpacing: '-0.015em'
 rounded:
   none: '0'
   device: '48px'
@@ -142,6 +166,50 @@ components:
     backgroundColor: '{colors.glow}'
     rounded: '{rounded.dot}'
     size: '8px'
+  button-ink:
+    backgroundColor: '{colors.ink}'
+    textColor: '{colors.black}'
+    typography: '{typography.body}'
+    rounded: '{rounded.none}'
+    padding: '0 20px'
+    height: '{spacing.control}'
+  button-ink-hover:
+    backgroundColor: '{colors.ink-hover}'
+  button-disabled:
+    backgroundColor: 'transparent'
+    textColor: '{colors.muted}'
+  chip-disabled:
+    backgroundColor: 'transparent'
+    textColor: '{colors.muted}'
+  dimension-segment:
+    backgroundColor: '{colors.rule}'
+    rounded: '{rounded.none}'
+    height: '2px'
+  dimension-segment-done:
+    backgroundColor: '{colors.ink}'
+  dimension-segment-now:
+    backgroundColor: '{colors.dusk}'
+  answer-row:
+    backgroundColor: 'transparent'
+    textColor: '{colors.ink}'
+    typography: '{typography.item}'
+    rounded: '{rounded.none}'
+    padding: '14px 0'
+    height: '60px'
+  answer-row-picked-dot:
+    backgroundColor: '{colors.dusk}'
+    rounded: '{rounded.dot}'
+    size: '10px'
+  spark:
+    backgroundColor: 'transparent'
+    textColor: '{colors.dusk}'
+    typography: '{typography.body}'
+    rounded: '{rounded.none}'
+    padding: '0 14px'
+    height: '{spacing.target}'
+  spark-hover:
+    backgroundColor: '{colors.dusk}'
+    textColor: '{colors.black}'
 ---
 
 # Design System: Firefly
@@ -178,6 +246,14 @@ gather, turn solid Glow and synchronise (Kuramoto coupling) while the cloud dims
 example pod are synthetic and say so, and features that have not launched carry a "Coming next"
 label.
 
+The app's onboarding (`src/features/app/onboarding/`, built 2026-11-28) carries the same world
+into a form that refuses to look like one: the profile writes itself as you answer. Each screen
+is one sentence of a first-person paragraph at Sentence size, the scaffolding Muted and the
+person's answers Ink, with the open blank lit in Glow as the screen's one light. Answers are
+hairline rows and square chips; the action is a warm-white cell, because the light belongs to the
+blank. The reveal, "Meet your Firefly", is the paragraph finished, and the only onboarding screen
+whose action takes the Glow.
+
 **Key Characteristics:**
 
 - Soft black ground edge to edge; warm neutrals; no blue in the interface.
@@ -188,6 +264,7 @@ label.
 - Hairline rules and square cells instead of cards, shadows or gradients.
 - Flat squares, dots and hairline grass; the only soft light is a firefly's halo as it glows.
 - Phone first from 360px; everything readable with the motion switched off.
+- In the onboarding, a sentence written as you go: Muted scaffolding, Ink answers, one Glow blank.
 
 ## Colors
 
@@ -199,15 +276,21 @@ three-tone motes.
 - **Glow** (glow): the light. In the interface, exactly one Glow highlight per screen: the
   best-fit dot in the feed demo, the pod in the story field, the Get started block. Also the
   focus ring, the input focus underline, the text caret and text selection, which appear only on
-  interaction. Its hover, Glow Hover (glow-hover), is used only on the submit block. In the cloud,
-  Glow is one of three mote tones.
+  interaction. Its hover, Glow Hover (glow-hover), is used only on the submit block and the
+  reveal's action. In the cloud, Glow is one of three mote tones. In the onboarding, the Glow is
+  the open blank's 3px underline (or the inline field's underline), then the 3px underline under
+  the newest answer once a sentence is complete, and on the reveal the "Show my first events"
+  block.
 
 ### Secondary
 
 - **Dusk** (dusk): the cloud's violet, a quiet second accent (9.5:1 on black). Picked interest
   chips (a solid Dusk block with black text), the "Coming next" tag on the story HUD, and the
   marquee separators. In the cloud, the violet tone: 15% to 65% of the non-Ember motes depending
-  on region, so some clumps lean violet and others yellow.
+  on region, so some clumps lean violet and others yellow. In the onboarding: the current
+  dimension's name in the top bar and its index segment, the dot on a picked answer row, a ticked
+  row's filled square, picked chips, the reveal's spark outlines, and the "Coming next" context
+  line over the pod-mate preview.
 
 ### Neutral
 
@@ -216,10 +299,14 @@ three-tone motes.
 - **Raised** (raised): the one raised surface, the drawn phone's screen. Depth by tone, never by
   shadow.
 - **Ink** (ink): warm-white primary text, the fact line of every two-line label, and the solid
-  fill of the header Get started cell and the skip link. Its hover is pure white (ink-hover), used only
-  on the Get started cell.
+  fill of the header Get started cell, the skip link and the app's warm-white primary cell. Its
+  hover is pure white (ink-hover), used only on those cells. In the onboarding, Ink is what the
+  person has said: every answer in a sentence, and the done segments of the dimension index; in
+  the story so far, answers drop to Ink at 80%.
 - **Muted** (muted): context lines, ledes, row bodies, sources, captions, the input underline at
-  rest, the disabled submit block, and the pod's names and ring in the field.
+  rest, the disabled submit block, and the pod's names and ring in the field. In the onboarding,
+  the sentence scaffolding, the story so far, prompts, the top bar's step count, unpicked row
+  arrows, disabled chips and the disabled action's label.
 - **Placeholder** (placeholder): input placeholder text only; dimmer than Muted so it reads as a
   hint.
 - **Rule** (rule): Ink at 13%; every hairline (header bottom, mark-cell divider, row separators,
@@ -240,6 +327,12 @@ three-tone motes.
 the best-fit dot, in the story the pod, in the closing section the Get started block. The hero has no
 Glow interface element; its light is the cloud. Glow motes in the cloud are atmosphere and do
 not count, but no interface element other than the one highlight may be Glow.
+
+**The Light Follows the Blank Rule.** In the onboarding the one light marks where the person's
+next words go. While a blank is open it holds the Glow; once every blank is filled the Glow rests
+under the newest answer until Continue; a second blank or field waits in Rule Strong until it is
+the open one. Because the blank holds the light, the action is the warm-white cell, never Glow.
+The reveal has no blank, so its action is the screen's Glow, and nothing else on it is.
 
 **The Quiet Dusk Rule.** Dusk marks state and what is coming; it never competes with Glow. It is
 never the call to action, never the best-fit signal, never the pod. If a reader's eye goes to
@@ -285,7 +378,24 @@ big, tight, regular weight, warm white on black. Tabular figures are on across t
 
 The phone's one-line heading ("For you this week") sits between Item and Title at 1.5rem, 1.2
 line height, -0.02em. The only weight above 400 is 500: the header Get started cell, the Get started block,
-the phone status bar and the field's canvas name labels.
+the phone status bar and the field's canvas name labels, and in the app the warm-white and Glow
+action cells.
+
+The app's onboarding adds four roles:
+
+- **App Display** (400, 2.25rem to 3.5rem by 10vw, 0.98, -0.04em; 3.5rem to 5.5rem by 6vw from
+  900px): the welcome title (max 12ch) and the reveal title, "Meet your Firefly" (max 13ch).
+  Balanced wrapping.
+- **Sentence** (400, 1.75rem to 3.5rem by 7.4vw, 1.14, -0.028em; Sentence Wide, 2.25rem to 3.5rem
+  by 3.4vw, from 900px): the profile sentence being written, the screen's H1. Pretty wrapping.
+  Muted scaffolding, Ink answers.
+- **Profile** (400, 1.375rem, 1.45, -0.015em, max 36ch): the finished paragraph on the reveal
+  and on You.
+- The story so far is set at Label size (1.4 line height, max 40ch); prompts at Body (1.45, max
+  40ch); answer rows at Item with Label hints.
+
+**The Sentence Is the Heading Rule.** An onboarding screen's heading is the sentence itself. No
+label, step name or question sits above it; where the person is lives in the top bar.
 
 ### Named Rules
 
@@ -332,9 +442,24 @@ the other sections.
 Everything fixed to an edge uses `--safe-*`; full-height layouts use `dvh`; touch targets are at
 least 44px and form controls 56px.
 
+The onboarding is one column on phones (36rem plus gutters, full `100dvh`): the top bar (back
+arrow, then the dimension name and number right-aligned, over the six-segment index), the story
+so far and the sentence (28px above, 24px below), then the answers, then a foot that sticks to
+the bottom on a black ground: a small muted "Private to you. Change it any time." over the
+full-width action. From 900px it becomes two equal columns 96px apart (72rem plus gutters): the
+top bar spans both (back, index, place in one row over a hairline), the sentence sticks in the
+left column, and the answers and the action, with a hairline over it and at least 20rem wide,
+sit in the right. The welcome screen follows the landing hero's grammar: on phones the meadow
+fills the top (at least 200px) over a hairline, then the copy and the foot; from 900px the
+meadow takes the right 7/12, full height and edge to edge behind a hairline, and the copy sits
+at the foot of the left 5/12.
+
 ## Elevation & Depth
 
-Flat. There are no shadows, blurs or gradients anywhere in the build. Depth comes from tone (the
+Flat. There are no shadows and no gradient or blurred fills anywhere in the build. One effect in
+the onboarding is not depth and is recorded so it is not mistaken for a breach: new words arrive
+through a 4px blur that clears within the write-in or fade (see the onboarding's motion). Nothing
+rests blurred, nothing is masked, and no surface carries a gradient. Depth comes from tone (the
 phone's Raised screen inside its Device Bezel, drawn as a solid 8px outline, not a shadow), from
 hairlines, and from the field itself: a canvas of motes behind the text, dimming where text sits.
 
@@ -344,7 +469,8 @@ hairlines, and from the field itself: a canvas of motes behind the text, dimming
 solid squares; the pod, the best-fit dot and the marquee separators are solid circles; a flash on
 any of them is shown by size and brightness. The exception (approved 2026-11-26, "soft halo,
 flashes only"): a firefly in the field glows with a soft radial halo while it flashes, drawn
-under its flat core. Nothing else in the system gets blur, bloom or glow.
+under its flat core. Nothing else in the system rests blurred or gets bloom or glow; the
+onboarding's 4px write-in blur clears as the words land and is motion, not light.
 
 ## Shapes
 
@@ -355,6 +481,12 @@ separators, the pod's hairline ring, the tap ring). Rounded rectangles belong on
 phone: the screen (48px), the camera island (13px), the battery and home indicator (3px). Lines
 are 1px hairlines; the focused input underline thickens to 2px. Arrows are thin line icons (1.5
 stroke, square caps) drawn to match the hairlines.
+
+The onboarding keeps the geometry: answer rows, chips, sparks, the tick square and the action
+cells are square; the picked row's dot (10px) is the circle as a signal. Underlines carry state
+by weight: 1px Rule Strong under a settled answer, 2px Rule Strong under a waiting blank, 3px
+Glow under the open blank or the newest answer, 4px under an inline field being typed into. The
+six index segments are 2px bars with 4px gaps.
 
 ## Components
 
@@ -385,6 +517,9 @@ row describing something unlaunched uses "Coming next" as its `when`.
   Rule Strong border and Ink text.
 - **State:** `aria-pressed`; picked is a solid Dusk block with black text. Hover sharpens the
   border to Ink; press scales to 0.97. Colour changes run 180ms ease-out.
+- **Capped:** when a set allows a most (`max`) and is full, every unpicked chip is disabled: a
+  Rule border, Muted text, a not-allowed cursor and no press scale. A picked chip is never
+  disabled, so un-picking one frees the rest.
 
 ### Inputs / Fields
 
@@ -403,6 +538,13 @@ row describing something unlaunched uses "Coming next" as its `when`.
 - **Disabled (sending):** Muted block, progress cursor.
 - **Secondary:** the header Get started cell (above). Elsewhere, links are plain text with an arrow,
   like the scroll cue.
+- **App cells:** in the app every button is the same full-width square cell (56px, 20px sides,
+  label left and arrow right, a Rule Strong border that sharpens to Ink on hover, press 0.99).
+  The **warm-white primary** is a solid Ink cell with black 500 text that lifts to pure white; it
+  is the primary on the welcome screen, through every onboarding step (where the open blank holds
+  the Glow), and on Tune your feed. The **Glow action** is the same cell in Glow, used in the
+  onboarding only on the reveal. **Quiet** is the outlined cell with Muted text (Skip, when a step
+  is still empty). **Disabled** is outlined in Rule with Muted text and a not-allowed cursor.
 
 ### Drawn phone with ranked feed (signature)
 
@@ -520,6 +662,91 @@ under reduced motion.
 A two-line footer line at lede size, then the mark and "Firefly" at display size with meta
 (place, copyright) set small and right-aligned.
 
+### Profile sentence (onboarding, signature)
+
+The screen's H1 is one sentence of the person's profile at Sentence size. Scaffolding is Muted;
+each answer is Ink with a 1px Rule Strong underline (offset 0.18em) where its blank was. A blank
+still to fill is an empty 3.2em by 0.8em slot with a 2px Rule Strong bottom edge and a visually
+hidden label; the first open blank's edge is 3px Glow, the screen's one light. Once every blank
+is filled, the newest answer's underline becomes 3px Glow (skip-ink off, so it runs unbroken
+under descenders) and stays until Continue. A changed answer is keyed by its words, so it writes
+itself in again.
+
+### Inline field (onboarding)
+
+Where the answer is typed, the field sits inside the sentence ("Hi, I'm ___."): no box, no
+native styling, the sentence's own font and tracking, Ink text, Muted placeholder, and a 3px Glow
+bottom edge that thickens to 4px while focused, with no outline. Where `field-sizing: content`
+is supported it is exactly as wide as the words, so the full stop follows them; elsewhere 5.5em.
+With two fields in one sentence (the wish), only the one to fill next carries Glow; the other
+waits in Rule Strong.
+
+### Dimension index and top bar (onboarding)
+
+A 44px-high top bar: the back arrow (Back, or Cancel when editing from the reveal) on the left,
+and on the right the current dimension's name in Dusk followed by its number in Muted
+("Personality 2/6"), Label size. Under it, six equal 2px segments with 4px gaps: Rule for to do,
+Ink for done, Dusk for the current one, changing over 480ms with the expo ease-out. It is a
+`progressbar` to assistive technology; the words are hidden from it because the bar says the
+same. Nothing sits between the bar and the story.
+
+### Answer rows (onboarding)
+
+Pick one as full-width rows between hairlines: at least 60px tall, 14px vertical padding, the
+answer at Item size in Ink with an optional Label-size Muted hint below, and a 22px slot at the
+end. For pick one, the slot holds a Muted 18px arrow that nudges 2px right on hover and, on the
+chosen row, gives way to a 10px Dusk dot. For tick many, the slot is a 22px Rule Strong square
+that sharpens to Ink on hover and fills Dusk with a black tick when ticked. The native input is
+kept but invisible; keyboard focus draws the 2px Glow ring round the whole row. Choosing writes
+the answer into the sentence, which is the confirmation; the row itself never turns Glow.
+
+### Story so far (onboarding)
+
+The last two sentences written before the current one, above it at Label size in Muted with
+answers at Ink 80% and no underlines. Whole sentences only: never clipped, never faded (changed
+2026-11-28 at the user's request, after a top-edge fade read as washed out). Decorative to
+assistive technology; the reveal reads it all back properly.
+
+### Warm-white primary cell
+
+See Buttons. The onboarding action sits in the sticky foot under the "Private to you" note. It is
+warm-white whenever the screen's Glow belongs to an open blank or an answer, Quiet when the step
+is still empty and the label is Skip, and Glow only on the reveal.
+
+### Meet your Firefly (onboarding reveal, signature)
+
+The paragraph finished. An App Display title, then three sparks: square cells (44px tall, 14px
+sides) outlined and lettered in Dusk that fill Dusk with black text on hover, each a link back to
+the step it came from. Then the profile between hairlines: one continuous first-person paragraph
+at Profile size, scaffolding Muted and answers Ink, every answer a link whose underline is
+transparent until hover (Rule Strong). Dimensions skipped so far follow at Label size, each an
+Ink link with a Rule Strong underline. A privacy section (Subtitle heading, Muted body) and a
+hairline-topped preview of what a pod-mate will see, under a Dusk "Coming next" context line,
+close it. The action, "Show my first events", is the Glow cell. You reuses the same paragraph.
+
+### Welcome screen
+
+The app's first screen reuses the landing page's night meadow (the hero field, its own seed,
+still under reduced motion) in its own frame, then the Firefly lockup, an App Display title, a
+lede, the warm-white "Get started" cell, a text link to log in, and a small Muted note. Its light
+is the meadow's fireflies; no interface element on it is Glow.
+
+### Onboarding motion
+
+All four animations live inside `prefers-reduced-motion: no-preference` and use the expo
+ease-out (`cubic-bezier(0.16, 1, 0.3, 1)`).
+
+- **Write-in** (560ms): a new answer in the sentence clips in from left to right
+  (`inset(0 100% 0 0)` to none) while a 4px blur clears, so the words are written along the line.
+- **Settle** (620ms): on each new step the story so far rises 24px from transparent, as the
+  finished sentence joins the lines above.
+- **Arrive** (620ms, 60ms later): the new sentence rises 14px from transparent.
+- **Reveal stagger** (700ms each): the paragraph's sentences fade in from transparent through a
+  4px blur, 70ms apart (the 14th at 910ms).
+- **Reduced motion:** none of the four is declared, so answers, sentences and the paragraph
+  appear in place; the global clamp shortens every remaining transition (index segments, chips,
+  rows) to 0.01ms. The welcome meadow is a still frame.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -537,6 +764,11 @@ A two-line footer line at lede size, then the mark and "Firefly" at display size
   off-screen or the tab is hidden.
 - **Do** label example events and the example pod as made up, and unlaunched features as
   "Coming next".
+- **Do** let the open blank hold an onboarding screen's Glow, and rest it under the newest answer
+  once the sentence is complete; use the warm-white cell for the action there.
+- **Do** set onboarding answers in Ink and the sentence around them in Muted.
+- **Do** say where the person is in the top bar (Dusk dimension name, Muted number, six segments).
+- **Do** disable unpicked chips when a capped set is full, and never disable a picked one.
 
 ### Don't:
 
@@ -548,3 +780,9 @@ A two-line footer line at lede size, then the mark and "Firefly" at display size
 - **Don't** put Glow text or essential Glow indicators on a light surface.
 - **Don't** load fonts from a CDN; Host Grotesk is self-hosted.
 - **Don't** invent light-mode tokens from the landing page; the light system is unbuilt.
+- **Don't** put a label, step name or eyebrow above an onboarding sentence; the sentence is the
+  heading.
+- **Don't** make an onboarding action Glow while a blank or answer holds the light; only the
+  reveal's action is Glow.
+- **Don't** leave a blur resting on anything (the write-in blur clears as the words land), and
+  don't fade or clip text with a mask: show fewer whole lines instead.

@@ -62,6 +62,13 @@ export function profileToRow(userId: string, p: Profile): TablesInsert<'profiles
     budget: p.budget,
     newcomer: p.newcomer,
     access_needs: p.accessNeeds,
+    top_interests: p.topInterests,
+    planning: p.planning,
+    saturday: p.saturday,
+    connection_shape: p.connectionShape,
+    try_activities: p.tryActivities,
+    wish_try: p.wishTry,
+    wish_but: p.wishBut,
     pledged_at: p.pledgedAt,
   }
 }
@@ -91,12 +98,19 @@ export function profileFromRow(row: ProfileRow): Profile | null {
     budget: row.budget,
     newcomer: row.newcomer,
     accessNeeds: row.access_needs,
+    topInterests: row.top_interests,
+    planning: row.planning,
+    saturday: row.saturday,
+    connectionShape: row.connection_shape,
+    tryActivities: row.try_activities,
+    wishTry: row.wish_try,
+    wishBut: row.wish_but,
     pledgedAt: row.pledged_at,
   })
 }
 
 /** The device copy of the person's own profile. Cleared on signing out and deleting. */
-export const PROFILE_CACHE_KEY = 'firefly.profile.v2'
+export const PROFILE_CACHE_KEY = 'firefly.profile.v3'
 
 function readCache(userId: string): Profile | null {
   const raw = readStored(PROFILE_CACHE_KEY)

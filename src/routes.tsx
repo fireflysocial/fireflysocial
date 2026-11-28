@@ -13,6 +13,7 @@ import { PodPage } from './features/app/pods/PodPage.tsx'
 import { SignInPage } from './features/app/SignInPage.tsx'
 import { TabLayout } from './features/app/TabLayout.tsx'
 import { WelcomePage } from './features/app/WelcomePage.tsx'
+import { TunePage } from './features/app/you/TunePage.tsx'
 import { YouPage } from './features/app/you/YouPage.tsx'
 
 /**
@@ -35,6 +36,7 @@ export const routes: RouteObject[] = [
           { path: 'feed', element: <FeedPage /> },
           { path: 'plans', element: <PlansPage /> },
           { path: 'you', element: <YouPage /> },
+          { path: 'you/tune', element: <TunePage /> },
           { path: 'events/:eventId', element: <EventPage /> },
           { path: 'events/:eventId/meet', element: <MeetPage /> },
           { path: 'events/:eventId/pod', element: <PodPage /> },

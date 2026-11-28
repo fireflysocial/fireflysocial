@@ -38,6 +38,10 @@ interface FeedInput {
 
 const WEIGHTS = {
   interest: 3,
+  /** On top of `interest`, for each of the 1–3 interests the person said matter most. */
+  topInterest: 2,
+  /** Something the person said they'd love to try with new people this month. */
+  wantsToTry: 3,
   intent: 2,
   likedSimilar: 2,
   newcomer: 2,
@@ -92,7 +96,15 @@ export function buildFeed({ events, profile, plans, city, now, showAll = false }
     })
     .map((event) => {
       const start = new Date(event.startsAt)
-      const interests = event.interests.filter((i) => profile.interests.includes(i))
+      const interests = event.interests
+        .filter((i) => profile.interests.includes(i))
+        // Favourites first, so the card's reason names the one that matters most.
+        .sort(
+          (x, y) =>
+            Number(profile.topInterests.includes(y)) - Number(profile.topInterests.includes(x)),
+        )
+      const favourites = interests.filter((i) => profile.topInterests.includes(i)).length
+      const tryIt = event.interests.find((i) => profile.tryActivities.includes(i))
       const intent = INTENTS.find(
         (i) => i.id !== 'events' && profile.intents.includes(i.id) && event.intents.includes(i.id),
       )
@@ -103,6 +115,8 @@ export function buildFeed({ events, profile, plans, city, now, showAll = false }
 
       const score =
         interests.length * WEIGHTS.interest +
+        favourites * WEIGHTS.topInterest +
+        (tryIt ? WEIGHTS.wantsToTry : 0) +
         (intent ? WEIGHTS.intent : 0) +
         (similar ? WEIGHTS.likedSimilar : 0) +
         (welcoming ? WEIGHTS.newcomer : 0) +
@@ -111,16 +125,19 @@ export function buildFeed({ events, profile, plans, city, now, showAll = false }
         (access?.kind === 'confirmed' ? WEIGHTS.accessConfirmed : 0) +
         (event.price > cap ? WEIGHTS.overBudget : 0)
 
-      const fits = interests.length > 0 || intent !== undefined || similar || welcoming
+      const fits =
+        interests.length > 0 || tryIt !== undefined || intent !== undefined || similar || welcoming
       const why = interests[0]
         ? `Because you like ${interestLabel(interests[0]).toLowerCase()}`
-        : intent
-          ? `Because you're looking for ${intent.reason}`
-          : similar
-            ? 'Like events you wanted more of'
-            : welcoming
-              ? `Welcoming to people new to ${city.name}`
-              : 'Something different'
+        : tryIt
+          ? `You wanted to try ${interestLabel(tryIt).toLowerCase()}`
+          : intent
+            ? `Because you're looking for ${intent.reason}`
+            : similar
+              ? 'Like events you wanted more of'
+              : welcoming
+                ? `Welcoming to people new to ${city.name}`
+                : 'Something different'
       const reason = [
         why,
         dayPartLabel(start, event.timeZone, city.locale),

@@ -1,4 +1,4 @@
-import { toggle } from '../../../lib/onboarding.ts'
+import { toggleUpTo } from '../../../lib/onboarding.ts'
 import { Chip } from '../ui/Chip.tsx'
 
 interface ChipSetProps<T extends string> {
@@ -8,6 +8,8 @@ interface ChipSetProps<T extends string> {
   options: readonly { id: T; label: string }[]
   picked: readonly T[]
   onChange: (picked: T[]) => void
+  /** The most that can be picked; the rest wait until one is un-picked. */
+  max?: number
 }
 
 /** Tap any: a group of toggle chips. */
@@ -17,21 +19,27 @@ export function ChipSet<T extends string>({
   options,
   picked,
   onChange,
+  max = Infinity,
 }: ChipSetProps<T>) {
+  const full = picked.length >= max
   return (
     <div className="a-chips" role="group" aria-label={label}>
       {!hideLabel && <h2 className="a-chips__label">{label}</h2>}
-      {options.map((option) => (
-        <Chip
-          key={option.id}
-          pressed={picked.includes(option.id)}
-          onToggle={() => {
-            onChange(toggle(picked, option.id))
-          }}
-        >
-          {option.label}
-        </Chip>
-      ))}
+      {options.map((option) => {
+        const pressed = picked.includes(option.id)
+        return (
+          <Chip
+            key={option.id}
+            pressed={pressed}
+            disabled={full && !pressed}
+            onToggle={() => {
+              onChange(toggleUpTo(picked, option.id, max))
+            }}
+          >
+            {option.label}
+          </Chip>
+        )
+      })}
     </div>
   )
 }

@@ -1,33 +1,58 @@
-import { INTEREST_GROUPS, MIN_INTERESTS } from '../../../lib/interests.ts'
-import { ChipSet } from './ChipSet.tsx'
-import type { StepProps } from './Onboarding.tsx'
+import { INTEREST_GROUPS, MAX_INTERESTS, MIN_INTERESTS } from '../../../lib/interests.ts'
+import { toggleInterest } from '../../../lib/onboarding.ts'
+import { Chip } from '../ui/Chip.tsx'
+import type { StepProps } from './stepProps.ts'
 
-/** The core screen (v4 step 6): at least three interests, in everyday words. */
+/** The core screen (v4 step 6): 3 to 8 interests, in everyday words, grouped loosely. */
 export function StepInterests({ draft, update }: StepProps) {
   const count = draft.interests.length
+  const full = count >= MAX_INTERESTS
+  let status = (
+    <>
+      <strong>{count}</strong> picked. Tap at least {MIN_INTERESTS}, up to {MAX_INTERESTS}.
+    </>
+  )
+  if (count >= MIN_INTERESTS) {
+    status = (
+      <>
+        <strong>{count}</strong> of {MAX_INTERESTS} picked.
+      </>
+    )
+  }
+  if (full) {
+    status = (
+      <>
+        <strong>{MAX_INTERESTS}</strong> picked, the most. Tap one to swap it out.
+      </>
+    )
+  }
   return (
-    <div className="step">
-      <div className="step__intro stack stack--tight">
-        <h1 className="title">What are you into?</h1>
-        <p className="a-muted" aria-live="polite">
-          {count >= MIN_INTERESTS
-            ? `${String(count)} picked. Add more if you like.`
-            : `Tap at least ${String(MIN_INTERESTS)}. ${String(count)} picked so far.`}
-        </p>
-      </div>
-      <div className="step__body stack interest-groups">
+    <>
+      <p className="ob-count" aria-live="polite">
+        {status}
+      </p>
+      <div className="ob-groups">
         {INTEREST_GROUPS.map((group) => (
-          <ChipSet
-            key={group.label}
-            label={group.label}
-            options={group.interests}
-            picked={draft.interests}
-            onChange={(interests) => {
-              update({ interests })
-            }}
-          />
+          <div key={group.label} className="a-chips" role="group" aria-label={group.label}>
+            <h2 className="a-chips__label">{group.label}</h2>
+            {group.interests.map((interest) => {
+              const pressed = draft.interests.includes(interest.id)
+              return (
+                <Chip
+                  key={interest.id}
+                  pressed={pressed}
+                  disabled={full && !pressed}
+                  onToggle={() => {
+                    update(toggleInterest(draft, interest.id))
+                  }}
+                >
+                  {interest.label}
+                </Chip>
+              )
+            })}
+          </div>
         ))}
       </div>
-    </div>
+    </>
   )
 }

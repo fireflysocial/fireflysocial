@@ -122,6 +122,13 @@ function requiredDefaults(r: typeof row) {
     approach: r.approach ?? null,
     pace: r.pace ?? null,
     newcomer: r.newcomer ?? null,
+    top_interests: r.top_interests ?? [],
+    planning: r.planning ?? null,
+    saturday: r.saturday ?? null,
+    connection_shape: r.connection_shape ?? null,
+    try_activities: r.try_activities ?? [],
+    wish_try: r.wish_try ?? '',
+    wish_but: r.wish_but ?? '',
   }
 }
 
