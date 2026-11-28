@@ -391,7 +391,7 @@ test.describe('landing page', () => {
     await page.goto('/')
     await page.getByRole('banner').getByRole('link', { name: 'Get started' }).click()
     await expect(page).toHaveURL(/\/app\/sign-in$/)
-    await expect(page.getByRole('heading', { name: 'What’s your email?' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
     await page.getByRole('link', { name: 'Back' }).click()
     await expect(page.getByRole('heading', { level: 1, name: HEADLINE })).toBeVisible()
   })

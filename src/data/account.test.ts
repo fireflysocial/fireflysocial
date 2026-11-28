@@ -27,12 +27,13 @@ interface Seen {
   body: unknown
 }
 
-type Reply = { status: number; body?: unknown } | 'offline'
+type Reply = { status: number; body?: unknown } | 'offline' | 'garbled'
 
 function json(status: number, body?: unknown) {
   return new Response(body === undefined ? null : JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json' },
+    // Supabase sends its API version; without it, supabase-js ignores the error codes.
+    headers: { 'content-type': 'application/json', 'x-supabase-api-version': '2024-01-01' },
   })
 }
 
@@ -46,6 +47,8 @@ function fakeServer(routes: Record<string, Reply>) {
     seen.push({ method, path: url.pathname, query: url.searchParams, body })
     const reply = routes[`${method} ${url.pathname}`] ?? { status: 404, body: { message: 'nope' } }
     if (reply === 'offline') return Promise.reject(new TypeError('Failed to fetch'))
+    if (reply === 'garbled')
+      return Promise.resolve(new Response('<html>oops</html>', { status: 400 }))
     return Promise.resolve(json(reply.status, reply.body))
   })
   const client = createSupabase({ url: URL_BASE, key: 'sb_publishable_test' }, fetchImpl)
@@ -132,80 +135,85 @@ function requiredDefaults(r: typeof row) {
   }
 }
 
-describe('sign-in links', () => {
-  const back = 'http://localhost:5173/app/sign-in'
-
-  it('emails a link back to the app, creating the account if it’s new', async () => {
-    const { account, seen } = fakeServer({ 'POST /auth/v1/otp': { status: 200, body: {} } })
-    expect(await account.sendLink('sam@example.com', back)).toEqual({ ok: true })
-    expect(seen[0]).toMatchObject({
-      path: '/auth/v1/otp',
-      body: { email: 'sam@example.com', create_user: true },
+describe('email and password', () => {
+  it('creates an account and signs straight in, with no confirmation email', async () => {
+    const { account, seen } = fakeServer({
+      'POST /auth/v1/signup': { status: 200, body: session('sam@example.com') },
     })
-    expect(seen[0]?.query.get('redirect_to')).toBe(back)
+    const signedIn = nextAccount(account, 0, true)
+    expect(await account.signUp('sam@example.com', 'tall pine trees')).toEqual({ ok: true })
+    expect(seen[0]).toMatchObject({
+      path: '/auth/v1/signup',
+      body: { email: 'sam@example.com', password: 'tall pine trees' },
+    })
+    expect(await signedIn).toEqual({ userId: USER_ID, email: 'sam@example.com' })
+    expect(localStorage.getItem(AUTH_STORAGE_KEY)).not.toBeNull()
   })
 
-  it('says when sending is rate-limited, offline, or failed', async () => {
-    const limited = fakeServer({
-      'POST /auth/v1/otp': {
-        status: 429,
-        body: { code: 'over_email_send_rate_limit', msg: 'slow down' },
+  it('treats a sign-up that still waits for a confirmation email as unavailable', async () => {
+    const { account } = fakeServer({
+      'POST /auth/v1/signup': { status: 200, body: session('sam@example.com').user },
+    })
+    expect(await account.signUp('sam@example.com', 'tall pine trees')).toEqual({
+      ok: false,
+      reason: 'unavailable',
+    })
+    expect(localStorage.getItem(AUTH_STORAGE_KEY)).toBeNull()
+  })
+
+  it('logs in with a password', async () => {
+    const { account, seen } = fakeServer({
+      'POST /auth/v1/token': { status: 200, body: session('sam@example.com') },
+    })
+    const signedIn = nextAccount(account, 0, true)
+    expect(await account.logIn('sam@example.com', 'tall pine trees')).toEqual({ ok: true })
+    expect(seen[0]?.query.get('grant_type')).toBe('password')
+    expect(await signedIn).toEqual({ userId: USER_ID, email: 'sam@example.com' })
+  })
+
+  it('reports an account without an email as null', async () => {
+    const { account } = fakeServer({
+      'POST /auth/v1/token': {
+        status: 200,
+        body: { ...session('x'), user: { ...session('x').user, email: undefined } },
       },
     })
-    expect(await limited.account.sendLink('a@example.com', back)).toEqual({
-      ok: false,
-      reason: 'rate-limited',
-    })
-    const offline = fakeServer({ 'POST /auth/v1/otp': 'offline' })
-    expect(await offline.account.sendLink('a@example.com', back)).toEqual({
-      ok: false,
-      reason: 'network',
-    })
-    const broken = fakeServer({ 'POST /auth/v1/otp': { status: 400, body: { msg: 'bad' } } })
-    expect(await broken.account.sendLink('a@example.com', back)).toEqual({
+    const signedIn = nextAccount(account, 0, true)
+    await account.logIn('sam@example.com', 'tall pine trees')
+    expect(await signedIn).toEqual({ userId: USER_ID, email: null })
+  })
+
+  it.each([
+    [{ status: 400, body: { code: 'invalid_credentials', msg: 'no' } }, 'wrong-password'],
+    [{ status: 422, body: { code: 'user_already_exists', msg: 'no' } }, 'taken'],
+    [{ status: 422, body: { code: 'email_exists', msg: 'no' } }, 'taken'],
+    [{ status: 422, body: { code: 'weak_password', msg: 'no' } }, 'weak-password'],
+    [{ status: 429, body: { code: 'over_request_rate_limit', msg: 'slow down' } }, 'rate-limited'],
+    [{ status: 400, body: { code: 'something_else', msg: 'bad' } }, 'unavailable'],
+    ['offline', 'network'],
+  ] as const)('says why it failed: %j → %s', async (reply, reason) => {
+    const { account } = fakeServer({ 'POST /auth/v1/signup': reply, 'POST /auth/v1/token': reply })
+    expect(await account.signUp('a@example.com', 'password1')).toEqual({ ok: false, reason })
+    expect(await account.logIn('a@example.com', 'password1')).toEqual({ ok: false, reason })
+  })
+
+  it('counts a reply the client can’t read as unavailable', async () => {
+    const { account } = fakeServer({ 'POST /auth/v1/token': 'garbled' })
+    expect(await account.logIn('a@example.com', 'password1')).toEqual({
       ok: false,
       reason: 'unavailable',
     })
   })
-
-  it('signs in when the person comes back from the link, and clears it from the address', async () => {
-    const { account, seen } = backFromLink(session('sam@example.com').user)
-    expect(await nextAccount(account, 0, true)).toEqual({
-      userId: USER_ID,
-      email: 'sam@example.com',
-    })
-    expect(seen.some((s) => s.path === '/auth/v1/user')).toBe(true)
-    expect(window.location.hash).toBe('')
-    expect(localStorage.getItem(AUTH_STORAGE_KEY)).not.toBeNull()
-  })
-
-  it('reports an account without an email as null', async () => {
-    const { account } = backFromLink({ ...session('x').user, email: undefined })
-    expect(await nextAccount(account, 0, true)).toEqual({ userId: USER_ID, email: null })
-  })
 })
-
-/** The browser as the emailed link leaves it: back on the app with the session in the hash. */
-function backFromLink(user: unknown, routes: Record<string, Reply> = {}) {
-  const { access_token, refresh_token, expires_in, expires_at } = session('x')
-  window.location.hash = new URLSearchParams({
-    access_token,
-    refresh_token,
-    expires_in: String(expires_in),
-    expires_at: String(expires_at),
-    token_type: 'bearer',
-    type: 'magiclink',
-  }).toString()
-  return fakeServer({ 'GET /auth/v1/user': { status: 200, body: user }, ...routes })
-}
 
 describe('profiles', () => {
   async function signedIn(routes: Record<string, Reply>) {
-    const server = backFromLink(session('sam@example.com').user, {
+    const server = fakeServer({
+      'POST /auth/v1/token': { status: 200, body: session('sam@example.com') },
       'POST /auth/v1/logout': { status: 204 },
       ...routes,
     })
-    await nextAccount(server.account, 0, true)
+    await server.account.logIn('sam@example.com', 'tall pine trees')
     return server
   }
 
@@ -291,15 +299,14 @@ describe('profiles', () => {
 })
 
 describe('without Supabase settings', () => {
-  it('nobody is signed in, codes fail honestly, and profile calls reject', async () => {
+  it('nobody is signed in, signing in fails honestly, and profile calls reject', async () => {
     const seen: (Account | null)[] = []
     const stop = unavailableAccount.watch((a) => seen.push(a))
     stop()
     expect(seen).toEqual([null])
-    expect(await unavailableAccount.sendLink('a@example.com', 'http://localhost/')).toEqual({
-      ok: false,
-      reason: 'unavailable',
-    })
+    const unavailable = { ok: false, reason: 'unavailable' }
+    expect(await unavailableAccount.signUp('a@example.com', 'password1')).toEqual(unavailable)
+    expect(await unavailableAccount.logIn('a@example.com', 'password1')).toEqual(unavailable)
     await expect(unavailableAccount.signOut()).resolves.toBeUndefined()
     expect(unavailableAccount.cachedProfile('x')).toBeNull()
     await expect(unavailableAccount.loadProfile('x')).rejects.toThrow('not configured')

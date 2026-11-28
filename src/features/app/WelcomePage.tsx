@@ -41,7 +41,7 @@ export function WelcomePage() {
           I already have an account
         </Link>
         <p className="small small--muted welcome__note">
-          No password: we email you a sign-in link. Your answers are private to you, and Firefly
+          All it takes is an email and a password. Your answers are private to you, and Firefly
           never uses your location.
         </p>
       </div>

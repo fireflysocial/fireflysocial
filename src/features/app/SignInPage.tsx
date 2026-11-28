@@ -1,68 +1,86 @@
 import { useState, type SyntheticEvent } from 'react'
-import { Link, Navigate, useLocation, useSearchParams } from 'react-router'
+import { Link, Navigate, useSearchParams } from 'react-router'
 import { ArrowIcon } from '../../components/ArrowIcon.tsx'
-import type { LinkFailure } from '../../data/account.ts'
+import type { AuthFailure } from '../../data/account.ts'
 import { checkEmail } from '../../lib/email.ts'
-import { appUrl, isNativeApp, linkErrorIn } from '../../lib/platform/index.ts'
+import { checkPassword, MIN_PASSWORD_LENGTH } from '../../lib/password.ts'
+import { isNativeApp } from '../../lib/platform/index.ts'
 import { useAccountService } from './accountContext.ts'
 import { useAppState } from './appState.ts'
 import { GateScreen } from './GateScreen.tsx'
 
-const FAILURES: Record<LinkFailure, string> = {
+const FAILURES: Record<AuthFailure, string> = {
+  'wrong-password': 'That email and password don’t match. Check them and try again.',
+  taken: 'There’s already an account with this email. Log in instead.',
+  'weak-password': 'Choose a stronger password: longer, and not one you use anywhere else.',
   'rate-limited': 'Too many tries. Wait a few minutes, then try again.',
   network: 'You seem to be offline. Check your connection and try again.',
-  unavailable: 'We couldn’t send a link right now. Please try again later.',
+  unavailable: 'We couldn’t sign you in right now. Please try again later.',
 }
 
-const EXPIRED = 'That sign-in link has expired or was already used. Enter your email for a new one.'
-
-/** Where the emailed link brings the person back to. */
-const RETURN_PATH = '/app/sign-in'
+type Field = 'email' | 'password'
 
 /**
- * Sign up and log in (v4 step 2): an email address, then a link from the email. Both are the same
- * flow, so this page never says whether an address already has an account. Opening the link comes
- * back here signed in, and the app takes over (onboarding or the feed). Links open in the browser,
- * so inside the iOS and Android apps this needs deep links before it works there.
+ * Sign up and log in (v4 step 2): an email address and a password, with no confirmation email.
+ * `?mode=login` is logging in; without it, creating an account. Once the account service reports
+ * the person signed in, the app takes over (onboarding or the feed). Nothing leaves the app, so it
+ * works the same on the web and inside the iOS and Android apps.
  */
 export function SignInPage() {
   const { gate } = useAppState()
   const account = useAccountService()
   const [params] = useSearchParams()
-  const { hash } = useLocation()
   const returning = params.get('mode') === 'login'
-  const [sentTo, setSentTo] = useState<string | null>(null)
   const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(() => (linkErrorIn(hash) ? EXPIRED : null))
-  const [notice, setNotice] = useState<string | null>(null)
+  const [error, setError] = useState<{ message: string; field: Field | null } | null>(null)
 
   if (gate === 'loading') return <GateScreen gate="loading" />
-  // Signed in (here, or by opening the link in another tab): the app decides what comes next.
+  // Signed in: the app decides what comes next.
   if (gate !== 'signed-out') return <Navigate to="/app" replace />
 
-  const send = async (address: string) => {
-    setBusy(true)
-    setError(null)
-    setNotice(null)
-    const result = await account.sendLink(address, appUrl(RETURN_PATH))
-    setBusy(false)
-    if (!result.ok) {
-      setError(FAILURES[result.reason])
-      return false
-    }
-    return true
-  }
-
-  const onEmail = async (e: SyntheticEvent) => {
+  const onSubmit = async (e: SyntheticEvent) => {
     e.preventDefault()
-    const checked = checkEmail(email)
-    if (!checked.ok) {
-      setError(checked.error)
+    const checkedEmail = checkEmail(email)
+    if (!checkedEmail.ok) {
+      setError({ message: checkedEmail.error, field: 'email' })
       return
     }
-    if (await send(checked.email)) setSentTo(checked.email)
+    const checkedPassword = checkPassword(password)
+    if (!checkedPassword.ok) {
+      setError({ message: checkedPassword.error, field: 'password' })
+      return
+    }
+    setBusy(true)
+    setError(null)
+    const result = returning
+      ? await account.logIn(checkedEmail.email, checkedPassword.password)
+      : await account.signUp(checkedEmail.email, checkedPassword.password)
+    // On success the gate changes and this page redirects; only a failure needs handling here.
+    if (result.ok) return
+    setBusy(false)
+    setError({
+      message: FAILURES[result.reason],
+      field: result.reason === 'weak-password' ? 'password' : null,
+    })
   }
+
+  /** The error is read out with the field it's about, or with both when it's about neither. */
+  const describedBy = (field: Field, hint?: string) => {
+    const ids: string[] = []
+    if (hint) ids.push(hint)
+    if (error && (error.field ?? field) === field) ids.push('auth-error')
+    return ids.length > 0 ? ids.join(' ') : undefined
+  }
+  const submitLabel = returning
+    ? busy
+      ? 'Logging in…'
+      : 'Log in'
+    : busy
+      ? 'Creating your account…'
+      : 'Create account'
 
   return (
     <main className="onboarding" id="main">
@@ -73,100 +91,100 @@ export function SignInPage() {
           Back
         </Link>
       </div>
-      {sentTo === null ? (
-        <form
-          className="step"
-          noValidate
-          onSubmit={(e) => {
-            void onEmail(e)
-          }}
-        >
-          <div className="step__intro stack stack--tight">
-            <h1 className="title">
-              <label htmlFor="email">{returning ? 'Welcome back' : 'What’s your email?'}</label>
-            </h1>
-            <p className="a-muted" id="email-hint">
-              {returning
-                ? 'Enter your email and we’ll send you a link to log in.'
-                : 'We’ll email you a link to sign in. No password to remember.'}
-            </p>
-          </div>
-          <div className="step__body stack stack--tight">
+      <form
+        className="step"
+        noValidate
+        onSubmit={(e) => {
+          void onSubmit(e)
+        }}
+      >
+        <div className="step__intro stack stack--tight">
+          <h1 className="title">{returning ? 'Welcome back' : 'Create your account'}</h1>
+          <p className="a-muted">
+            {returning
+              ? 'Log in with your email and password.'
+              : 'Your email and a password are all it takes.'}
+          </p>
+        </div>
+        <div className="step__body stack">
+          <label className="label2">
+            <span className="small small--muted">Email</span>
             <input
-              id="email"
-              className="a-field"
+              className="a-field a-field--small"
               type="email"
               inputMode="email"
               autoComplete="email"
               autoCapitalize="none"
               spellCheck={false}
               value={email}
-              aria-describedby={error ? 'email-hint auth-error' : 'email-hint'}
-              aria-invalid={error !== null}
+              aria-describedby={describedBy('email')}
+              aria-invalid={error?.field === 'email'}
               onChange={(e) => {
                 setEmail(e.target.value)
               }}
             />
-            {error && (
-              <p className="field-error" id="auth-error" role="alert">
-                {error}
-              </p>
-            )}
-          </div>
-          <div className="onboarding__foot">
-            <button type="submit" className="btn btn--glow" disabled={busy}>
-              <span>{busy ? 'Sending…' : 'Send link'}</span>
-              <ArrowIcon direction="right" />
-            </button>
-          </div>
-        </form>
-      ) : (
-        <div className="step">
-          <div className="step__intro stack stack--tight">
-            <h1 className="title">Check your email</h1>
-            <p className="a-muted">
-              We sent a sign-in link to <strong>{sentTo}</strong>. Open it on this device to carry
-              on. It works for an hour.
-            </p>
-          </div>
-          <div className="step__body stack stack--tight">
-            <p className="small small--muted">Can’t find it? Check your spam folder.</p>
-            {error && (
-              <p className="field-error" role="alert">
-                {error}
-              </p>
-            )}
-            <p className="small small--muted" aria-live="polite">
-              {notice}
-            </p>
+          </label>
+          <div className="stack stack--tight">
+            <label className="label2">
+              <span className="small small--muted">Password</span>
+              <input
+                className="a-field a-field--small"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete={returning ? 'current-password' : 'new-password'}
+                autoCapitalize="none"
+                spellCheck={false}
+                value={password}
+                aria-describedby={describedBy('password', returning ? undefined : 'password-hint')}
+                aria-invalid={error?.field === 'password'}
+                onChange={(e) => {
+                  setPassword(e.target.value)
+                }}
+              />
+            </label>
             <div className="row-actions">
+              {!returning && (
+                <p className="small small--muted" id="password-hint">
+                  At least {MIN_PASSWORD_LENGTH} characters.
+                </p>
+              )}
               <button
                 type="button"
-                className="text-link"
-                disabled={busy}
+                className="text-link small"
+                aria-pressed={showPassword}
                 onClick={() => {
-                  void send(sentTo).then((sent) => {
-                    if (sent) setNotice('New link sent.')
-                  })
+                  setShowPassword((shown) => !shown)
                 }}
               >
-                Send a new link
-              </button>
-              <button
-                type="button"
-                className="text-link"
-                onClick={() => {
-                  setError(null)
-                  setNotice(null)
-                  setSentTo(null)
-                }}
-              >
-                Use a different email
+                Show password
               </button>
             </div>
           </div>
+          {error && (
+            <p className="field-error" id="auth-error" role="alert">
+              {error.message}
+            </p>
+          )}
+          <p className="small small--muted">
+            {returning ? 'New here? ' : 'Already have an account? '}
+            <Link
+              className="text-link"
+              to={returning ? '/app/sign-in' : '/app/sign-in?mode=login'}
+              replace
+              onClick={() => {
+                setError(null)
+              }}
+            >
+              {returning ? 'Create an account' : 'Log in'}
+            </Link>
+          </p>
         </div>
-      )}
+        <div className="onboarding__foot">
+          <button type="submit" className="btn btn--glow" disabled={busy}>
+            <span>{submitLabel}</span>
+            <ArrowIcon direction="right" />
+          </button>
+        </div>
+      </form>
     </main>
   )
 }

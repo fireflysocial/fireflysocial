@@ -1,4 +1,9 @@
-import { isAuthApiError, isAuthRetryableFetchError, type User } from '@supabase/supabase-js'
+import {
+  isAuthApiError,
+  isAuthRetryableFetchError,
+  isAuthWeakPasswordError,
+  type User,
+} from '@supabase/supabase-js'
 import { parseSupabaseConfig } from '../lib/env.ts'
 import { readStored, removeStored, writeStored } from '../lib/platform/index.ts'
 import { parseProfile, type Profile } from '../lib/profile.ts'
@@ -11,8 +16,9 @@ export interface Account {
   email: string | null
 }
 
-export type LinkFailure = 'rate-limited' | 'network' | 'unavailable'
-export type LinkResult = { ok: true } | { ok: false; reason: LinkFailure }
+export type AuthFailure =
+  'wrong-password' | 'taken' | 'weak-password' | 'rate-limited' | 'network' | 'unavailable'
+export type AuthResult = { ok: true } | { ok: false; reason: AuthFailure }
 
 /**
  * Accounts and profiles. The app talks to this interface, never to Supabase directly, so screens
@@ -23,11 +29,12 @@ export interface AccountService {
   /** Calls `listener` with the current account straight away, then on every change. */
   watch(listener: (account: Account | null) => void): () => void
   /**
-   * Emails a sign-in link that comes back to `redirectTo`, where the client picks the session up
-   * from the URL and `watch` reports the account. Signing up and logging in are the same step, so
-   * nobody can use this to find out whether an email address has an account.
+   * Creates an account with an email and password and signs straight in (no confirmation email:
+   * "Confirm email" is off on the project). `watch` then reports the account.
    */
-  sendLink(email: string, redirectTo: string): Promise<LinkResult>
+  signUp(email: string, password: string): Promise<AuthResult>
+  /** Signs in with an email and password. A wrong email and a wrong password look the same. */
+  logIn(email: string, password: string): Promise<AuthResult>
   signOut(): Promise<void>
   /** The profile last loaded or saved on this device for this account, read synchronously so
    *  the app opens straight away, and works offline at an event. */
@@ -126,10 +133,20 @@ function writeCache(userId: string, profile: Profile | null): void {
 
 const toAccount = (user: User): Account => ({ userId: user.id, email: user.email ?? null })
 
-function linkFailure(error: unknown): LinkFailure {
+function authFailure(error: unknown): AuthFailure {
   if (isAuthRetryableFetchError(error)) return 'network'
-  if (isAuthApiError(error) && error.status === 429) return 'rate-limited'
-  return 'unavailable'
+  if (isAuthWeakPasswordError(error)) return 'weak-password'
+  if (!isAuthApiError(error)) return 'unavailable'
+  if (error.status === 429) return 'rate-limited'
+  switch (error.code) {
+    case 'invalid_credentials':
+      return 'wrong-password'
+    case 'user_already_exists':
+    case 'email_exists':
+      return 'taken'
+    default:
+      return 'unavailable'
+  }
 }
 
 export function supabaseAccount(client: FireflyClient): AccountService {
@@ -143,12 +160,17 @@ export function supabaseAccount(client: FireflyClient): AccountService {
       }
     },
 
-    async sendLink(email, redirectTo) {
-      const { error } = await client.auth.signInWithOtp({
-        email,
-        options: { shouldCreateUser: true, emailRedirectTo: redirectTo },
-      })
-      return error ? { ok: false, reason: linkFailure(error) } : { ok: true }
+    async signUp(email, password) {
+      const { data, error } = await client.auth.signUp({ email, password })
+      if (error) return { ok: false, reason: authFailure(error) }
+      // No session means the project still asks for a confirmation email, which Firefly doesn't
+      // send: treat it as a setup problem rather than leaving the person waiting for an email.
+      return data.session ? { ok: true } : { ok: false, reason: 'unavailable' }
+    },
+
+    async logIn(email, password) {
+      const { error } = await client.auth.signInWithPassword({ email, password })
+      return error ? { ok: false, reason: authFailure(error) } : { ok: true }
     },
 
     async signOut() {
@@ -186,13 +208,14 @@ export function supabaseAccount(client: FireflyClient): AccountService {
   }
 }
 
-/** When Supabase isn't configured (no .env.local): nobody is signed in and links can't be sent. */
+/** When Supabase isn't configured (no .env.local): nobody is signed in and nobody can sign in. */
 export const unavailableAccount: AccountService = {
   watch(listener) {
     listener(null)
     return () => undefined
   },
-  sendLink: () => Promise.resolve({ ok: false, reason: 'unavailable' }),
+  signUp: () => Promise.resolve({ ok: false, reason: 'unavailable' }),
+  logIn: () => Promise.resolve({ ok: false, reason: 'unavailable' }),
   signOut: () => Promise.resolve(),
   cachedProfile: () => null,
   loadProfile: () => Promise.reject(new Error('Accounts are not configured')),

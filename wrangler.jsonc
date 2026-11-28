@@ -6,7 +6,7 @@
   "assets": {
     "directory": "./dist",
     // Every route lives in the client (createBrowserRouter), so unknown paths such as
-    // /app/sign-in (where the emailed sign-in link lands) must serve index.html, not a 404.
+    // /app/sign-in and /app/feed must serve index.html when opened directly, not a 404.
     "not_found_handling": "single-page-application",
   },
   // Pull request builds run `npx wrangler preview`, which needs this block (it may stay empty:

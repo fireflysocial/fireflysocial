@@ -1,6 +1,6 @@
 # Engineering quality, testing & CI plan
 
-Status: **Phases 1, 2 and 4 are implemented** (scaffold, local quality tooling, CI, E2E). Supabase has its first migration (`profiles`, with RLS and pgTAP tests) and the app signs in with an emailed link; applying it to the hosted project is a manual step, see [supabase-setup.md](supabase-setup.md) (Phase 3). Branch rules and repo security settings are applied in the GitHub UI (see §6).
+Status: **Phases 1, 2 and 4 are implemented** (scaffold, local quality tooling, CI, E2E). Supabase has its first migration (`profiles`, with RLS and pgTAP tests) and the app signs in with an email and password; applying it to the hosted project is a manual step, see [supabase-setup.md](supabase-setup.md) (Phase 3). Branch rules and repo security settings are applied in the GitHub UI (see §6).
 
 **Platforms:** **iOS and Android apps** (App Store and Google Play) plus a **web** version, all built from one React codebase. The native apps wrap the web build with [Capacitor](https://capacitorjs.com/) (added 2026-11-27, see §0).
 
@@ -30,8 +30,8 @@ The web build is served as static assets by Cloudflare Workers, configured in `w
 
 - **Build:** Cloudflare Workers Builds, connected to the GitHub repo. Build command `npm run build`, deploy command `npx wrangler deploy`, root path `/`. Node comes from `.nvmrc`. Builds of other branches (pull requests) run `npx wrangler preview` instead, which needs the `previews` block in `wrangler.jsonc` (empty is fine; added 2026-11-28 after the first PR build failed without it).
 - **Build variables:** `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` only. Vite bakes them in at build time, so a change needs a rebuild. The secret / service-role key is never set in Cloudflare.
-- **Single-page routing:** `not_found_handling: "single-page-application"` serves `index.html` for every client route. Without it, opening `/app/sign-in` directly, which is where the emailed sign-in link lands, returns a 404.
-- **Supabase redirect URLs:** each address the site is served from (the `*.workers.dev` address, preview URLs, the custom domain) must be in Authentication > URL Configuration, ending in `/**`, or sign-in links land on the Site URL signed out.
+- **Single-page routing:** `not_found_handling: "single-page-application"` serves `index.html` for every client route. Without it, opening `/app/sign-in` or any other app address directly returns a 404.
+- **Supabase redirect URLs:** each address the site is served from (the `*.workers.dev` address, preview URLs, the custom domain) should be in Authentication > URL Configuration, ending in `/**`. Password sign-in doesn't use redirects, but any future auth email (a password reset, say) lands on the Site URL signed out without it.
 - **Previews share production data** while the Preview environment uses the same Supabase variables. Give previews their own Supabase project before real users sign up.
 
 ### Why Capacitor (and not React Native)
@@ -149,7 +149,7 @@ The typed data-access layer (`src/data/*`) runs against the real local Supabase 
 ### 3.5 E2E tests (Playwright)
 Cover the critical paths from the [v4 user flow](../workflow/v4-user-flow.md) (launch) and, later, the [v3 user flow](../workflow/v3-user-flow.md) (group features), and nothing more:
 1. The public landing page (`e2e/home.spec.ts`, done): headline and Get started action visible, axe, no horizontal scroll, the firefly canvas actually paints, scrolling the story reveals the week counter, Get started and Log in reach the sign-in page (and Back returns), and a reduced-motion still frame.
-2. Sign up / log in with an emailed link (an expired link too), onboarding, first personal feed, log out and delete the account (`e2e/app.spec.ts`, done)
+2. Sign up / log in with an email and password (a wrong password too), onboarding, first personal feed, log out and delete the account (`e2e/app.spec.ts`, done)
 3. Personal feed: feedback, save, and the register-and-return confirmation (launch)
 4. Core safety actions: report a listing now; report / block people once group features exist
 5. Group features (next phase): join a group, the Firefly corner, picks

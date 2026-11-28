@@ -1,8 +1,8 @@
 import type { Page, Route } from '@playwright/test'
 
 // A stand-in for Supabase at the HTTP boundary, so the E2E suite needs no database. It answers
-// the few calls the app makes (send a sign-in link, check the session the link brings back,
-// profile read/upsert, delete account) from memory, per page. What the real database allows is
+// the few calls the app makes (sign up and log in with a password, profile read/upsert, delete
+// account) from memory, per page. What the real database allows is
 // covered by the pgTAP tests.
 
 const USER_ID = '11111111-1111-4111-8111-111111111111'
@@ -36,7 +36,12 @@ function session(email: string) {
 async function reply(route: Route, status: number, body?: unknown) {
   await route.fulfill({
     status,
-    headers: { ...CORS, 'content-type': 'application/json' },
+    // Supabase sends its API version; without it, supabase-js ignores the error codes.
+    headers: {
+      ...CORS,
+      'content-type': 'application/json',
+      'x-supabase-api-version': '2024-01-01',
+    },
     body: body === undefined ? '' : JSON.stringify(body),
   })
 }
@@ -44,27 +49,16 @@ async function reply(route: Route, status: number, body?: unknown) {
 export interface FakeSupabase {
   /** Profile rows by user id, as the database would hold them. */
   rows: Map<string, Record<string, unknown>>
-  /** Sign-in links sent: who to, and where the link leads back to. */
-  sent: { email: string; redirectTo: string | null }[]
-}
-
-/** Where the emailed link takes the person: back to the app, with the session in the hash. */
-export function openLink(sent: FakeSupabase['sent'][number]): string {
-  const { access_token, refresh_token, expires_in, expires_at } = session(sent.email)
-  const hash = new URLSearchParams({
-    access_token,
-    refresh_token,
-    expires_in: String(expires_in),
-    expires_at: String(expires_at),
-    token_type: 'bearer',
-    type: 'magiclink',
-  })
-  return `${sent.redirectTo ?? '/'}#${hash.toString()}`
+  /** Passwords by email, as Supabase Auth would hold them (hashed, there). */
+  passwords: Map<string, string>
+  /** Every sign-up and log-in attempt, in order. */
+  attempts: { kind: 'signUp' | 'logIn'; email: string }[]
 }
 
 /** Answers Supabase calls from `page` in memory. Matches any host, so a real URL is never hit. */
 export async function fakeSupabase(page: Page): Promise<FakeSupabase> {
-  const state: FakeSupabase = { rows: new Map(), sent: [] }
+  const state: FakeSupabase = { rows: new Map(), passwords: new Map(), attempts: [] }
+  let signedInAs = 'alex@example.com'
 
   await page.route('**/auth/v1/**', async (route) => {
     const request = route.request()
@@ -73,13 +67,31 @@ export async function fakeSupabase(page: Page): Promise<FakeSupabase> {
     const body: unknown = request.postDataJSON()
     const fields = typeof body === 'object' && body !== null ? { ...body } : {}
     const email = 'email' in fields && typeof fields.email === 'string' ? fields.email : ''
-    if (path.endsWith('/otp')) {
-      state.sent.push({ email, redirectTo: new URL(request.url()).searchParams.get('redirect_to') })
-      return reply(route, 200, {})
+    const password =
+      'password' in fields && typeof fields.password === 'string' ? fields.password : ''
+    // "Confirm email" is off, so signing up signs straight in.
+    if (path.endsWith('/signup')) {
+      state.attempts.push({ kind: 'signUp', email })
+      if (state.passwords.has(email)) {
+        return reply(route, 422, { code: 'user_already_exists', msg: 'User already registered' })
+      }
+      state.passwords.set(email, password)
+      signedInAs = email
+      return reply(route, 200, session(email))
+    }
+    if (
+      path.endsWith('/token') &&
+      new URL(request.url()).searchParams.get('grant_type') === 'password'
+    ) {
+      state.attempts.push({ kind: 'logIn', email })
+      if (state.passwords.get(email) !== password) {
+        return reply(route, 400, { code: 'invalid_credentials', msg: 'Invalid login credentials' })
+      }
+      signedInAs = email
+      return reply(route, 200, session(email))
     }
     if (path.endsWith('/user') && request.method() === 'GET') {
-      const last = state.sent.at(-1)
-      return reply(route, 200, session(last?.email ?? 'alex@example.com').user)
+      return reply(route, 200, session(signedInAs).user)
     }
     if (path.endsWith('/logout')) return reply(route, 204)
     return reply(route, 404, { msg: 'not faked' })
