@@ -1,3 +1,4 @@
+import { TryDemo } from './demo/TryDemo.tsx'
 import { useState, type SyntheticEvent } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router'
 import { ArrowIcon } from '../../components/ArrowIcon.tsx'
@@ -185,6 +186,7 @@ export function SignInPage() {
           </button>
         </div>
       </form>
+      <TryDemo />
     </main>
   )
 }

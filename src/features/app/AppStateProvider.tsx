@@ -1,3 +1,4 @@
+import { storageScope } from '../../data/demo/session.ts'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Account } from '../../data/account.ts'
 import { deleteConnections, loadConnections, saveConnections } from '../../data/connections.ts'
@@ -28,13 +29,14 @@ interface Loaded {
 }
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
+  const [scope] = useState(storageScope)
   const clock = useClock()
   const service = useAccountService()
   const [auth, setAuth] = useState<AuthState>({ status: 'loading' })
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const [plans, setPlans] = useState(loadPlans)
-  const [connections, setConnections] = useState(loadConnections)
+  const [plans, setPlans] = useState(() => loadPlans(scope))
+  const [connections, setConnections] = useState(() => loadConnections(scope))
   const [events, setEvents] = useState<EventsState>({ status: 'loading' })
   const [loadCount, setLoadCount] = useState(0)
   // A pending prompt from before the app was closed is shown straight away on reopening.
@@ -89,13 +91,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     awaitingRef.current = plans.awaitingReturn
     // Nothing to keep yet, or everything was just deleted: don't write an empty record back.
-    if (plans !== EMPTY_PLANS) savePlans(plans)
-  }, [plans])
+    if (plans !== EMPTY_PLANS) savePlans(plans, scope)
+  }, [plans, scope])
 
   useEffect(() => {
     // Nothing to keep yet, or everything was just deleted: don't write an empty record back.
-    if (connections !== EMPTY_CONNECTIONS) saveConnections(connections)
-  }, [connections])
+    if (connections !== EMPTY_CONNECTIONS) saveConnections(connections, scope)
+  }, [connections, scope])
 
   useEffect(
     () =>
@@ -159,14 +161,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   /** What this device kept for the person, beyond the account itself. */
   const clearDevice = useCallback(() => {
-    deletePlans()
-    deleteConnections()
+    deletePlans(scope)
+    deleteConnections(scope)
     deleteDraft()
     setPlans(EMPTY_PLANS)
     setConnections(EMPTY_CONNECTIONS)
     setReturnedFor(null)
     setLoaded(null)
-  }, [])
+  }, [scope])
 
   const signOut = useCallback(async () => {
     await service.signOut()

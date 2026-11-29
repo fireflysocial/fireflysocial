@@ -7,14 +7,14 @@ import { parseConnections, type ConnectionsState } from '../lib/pods/connections
  */
 const KEY = 'firefly.connections.v1'
 
-export function loadConnections(): ConnectionsState {
-  return parseConnections(readStored(KEY))
+export function loadConnections(scope = ''): ConnectionsState {
+  return parseConnections(readStored(scope + KEY))
 }
 
-export function saveConnections(state: ConnectionsState): boolean {
-  return writeStored(KEY, state)
+export function saveConnections(state: ConnectionsState, scope = ''): boolean {
+  return writeStored(scope + KEY, state)
 }
 
-export function deleteConnections(): void {
-  removeStored(KEY)
+export function deleteConnections(scope = ''): void {
+  removeStored(scope + KEY)
 }

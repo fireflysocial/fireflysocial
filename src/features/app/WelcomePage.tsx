@@ -1,3 +1,4 @@
+import { TryDemo } from './demo/TryDemo.tsx'
 import { useRef } from 'react'
 import { Link, Navigate } from 'react-router'
 import { ArrowIcon } from '../../components/ArrowIcon.tsx'
@@ -45,6 +46,7 @@ export function WelcomePage() {
           never uses your location.
         </p>
       </div>
+      <TryDemo />
     </main>
   )
 }

@@ -1,0 +1,128 @@
+{
+  "note": "Everything here is made up: people, events, profiles and replies.",
+  "id": "collaborators",
+  "title": "Find your collaborators",
+  "cityId": "vancouver",
+  "profile": {
+    "firstName": "Alex",
+    "interests": ["startup-meetups", "hackathons", "climbing"],
+    "intents": ["collaborators"]
+  },
+  "people": [
+    {
+      "id": "example-collaborators-sam",
+      "firstName": "Sam",
+      "intents": ["find-collaborators"],
+      "interests": ["startup-meetups", "hackathons", "climbing"],
+      "prompt": "Ask me about",
+      "answer": "building things with friends",
+      "shares": {
+        "instagram": "@example.sam"
+      },
+      "metBack": true,
+      "keepsMeeting": true,
+      "acceptsGoTogether": {
+        "example-collaborators-0": true,
+        "example-collaborators-1": true,
+        "example-collaborators-2": true,
+        "example-collaborators-3": true,
+        "example-collaborators-4": true
+      },
+      "acceptsCircleInvite": true,
+      "replyMinutes": 2
+    },
+    {
+      "id": "example-collaborators-priya",
+      "firstName": "Priya",
+      "intents": ["find-collaborators"],
+      "interests": ["startup-meetups", "hackathons", "climbing"],
+      "prompt": "Ask me about",
+      "answer": "my favourite weekend projects",
+      "shares": {
+        "instagram": "@example.priya"
+      },
+      "metBack": true,
+      "keepsMeeting": true,
+      "acceptsGoTogether": {
+        "example-collaborators-0": true,
+        "example-collaborators-1": true,
+        "example-collaborators-2": true,
+        "example-collaborators-3": false,
+        "example-collaborators-4": true
+      },
+      "acceptsCircleInvite": true,
+      "replyMinutes": 3
+    }
+  ],
+  "events": [
+    {
+      "id": "example-collaborators-0",
+      "title": "Build night",
+      "day": 2,
+      "time": "19:00",
+      "durationMinutes": 90,
+      "venue": "The community room",
+      "neighbourhood": "Mount Pleasant",
+      "seriesId": "weekly",
+      "interests": ["startup-meetups"],
+      "intents": ["collaborators"]
+    },
+    {
+      "id": "example-collaborators-1",
+      "title": "Build night, again",
+      "day": 9,
+      "time": "19:00",
+      "durationMinutes": 90,
+      "venue": "The community room",
+      "neighbourhood": "Mount Pleasant",
+      "seriesId": "weekly",
+      "interests": ["startup-meetups"],
+      "intents": ["collaborators"]
+    },
+    {
+      "id": "example-collaborators-2",
+      "title": "Weekend hackathon",
+      "day": 11,
+      "time": "19:00",
+      "durationMinutes": 90,
+      "venue": "The community room",
+      "neighbourhood": "Mount Pleasant",
+      "seriesId": null,
+      "interests": ["hackathons"],
+      "intents": ["collaborators"]
+    },
+    {
+      "id": "example-collaborators-3",
+      "title": "Startup conversations",
+      "day": 12,
+      "time": "19:00",
+      "durationMinutes": 90,
+      "venue": "The community room",
+      "neighbourhood": "Mount Pleasant",
+      "seriesId": null,
+      "interests": ["climbing"],
+      "intents": ["collaborators"]
+    },
+    {
+      "id": "example-collaborators-4",
+      "title": "Build night, week three",
+      "day": 16,
+      "time": "19:00",
+      "durationMinutes": 90,
+      "venue": "The community room",
+      "neighbourhood": "Mount Pleasant",
+      "seriesId": "weekly",
+      "interests": ["startup-meetups"],
+      "intents": ["collaborators"]
+    }
+  ],
+  "pod": {
+    "eventId": "example-collaborators-0",
+    "members": ["example-collaborators-sam", "example-collaborators-priya"],
+    "word": "Cedar"
+  },
+  "beats": {
+    "afterHours": 2,
+    "suggestionDays": 1
+  }
+}

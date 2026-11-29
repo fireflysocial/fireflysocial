@@ -7,14 +7,14 @@ import { readStored, removeStored, writeStored } from '../lib/platform/index.ts'
  */
 const KEY = 'firefly.plans.v1'
 
-export function loadPlans(): Plans {
-  return parsePlans(readStored(KEY))
+export function loadPlans(scope = ''): Plans {
+  return parsePlans(readStored(scope + KEY))
 }
 
-export function savePlans(plans: Plans): boolean {
-  return writeStored(KEY, plans)
+export function savePlans(plans: Plans, scope = ''): boolean {
+  return writeStored(scope + KEY, plans)
 }
 
-export function deletePlans(): void {
-  removeStored(KEY)
+export function deletePlans(scope = ''): void {
+  removeStored(scope + KEY)
 }

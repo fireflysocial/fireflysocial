@@ -1767,3 +1767,20 @@ html:has(.app) {
     min-width: 20rem;
   }
 }
+
+.demo-bar {
+  padding: calc(8px + var(--safe-top)) calc(16px + var(--safe-right)) 8px
+    calc(16px + var(--safe-left));
+  border-bottom: 1px solid var(--a-rule);
+}
+.demo-bar .row-actions {
+  flex-wrap: wrap;
+}
+.demo-bar select {
+  max-width: 100%;
+  min-height: 44px;
+  font-size: 1rem;
+}
+.demo-bar label {
+  max-width: 100%;
+}

@@ -1,0 +1,128 @@
+{
+  "note": "Everything here is made up: people, events, profiles and replies.",
+  "id": "new-in-town",
+  "title": "New in town",
+  "cityId": "vancouver",
+  "profile": {
+    "firstName": "Alex",
+    "interests": ["run-clubs", "board-games", "language-exchange"],
+    "intents": ["friends"]
+  },
+  "people": [
+    {
+      "id": "example-new-in-town-sam",
+      "firstName": "Sam",
+      "intents": ["make-friends"],
+      "interests": ["run-clubs", "board-games", "language-exchange"],
+      "prompt": "Ask me about",
+      "answer": "building things with friends",
+      "shares": {
+        "instagram": "@example.sam"
+      },
+      "metBack": true,
+      "keepsMeeting": true,
+      "acceptsGoTogether": {
+        "example-new-in-town-0": true,
+        "example-new-in-town-1": true,
+        "example-new-in-town-2": true,
+        "example-new-in-town-3": true,
+        "example-new-in-town-4": true
+      },
+      "acceptsCircleInvite": true,
+      "replyMinutes": 2
+    },
+    {
+      "id": "example-new-in-town-priya",
+      "firstName": "Priya",
+      "intents": ["make-friends"],
+      "interests": ["run-clubs", "board-games", "language-exchange"],
+      "prompt": "Ask me about",
+      "answer": "my favourite weekend projects",
+      "shares": {
+        "instagram": "@example.priya"
+      },
+      "metBack": true,
+      "keepsMeeting": true,
+      "acceptsGoTogether": {
+        "example-new-in-town-0": true,
+        "example-new-in-town-1": true,
+        "example-new-in-town-2": true,
+        "example-new-in-town-3": false,
+        "example-new-in-town-4": true
+      },
+      "acceptsCircleInvite": true,
+      "replyMinutes": 3
+    }
+  ],
+  "events": [
+    {
+      "id": "example-new-in-town-0",
+      "title": "Kits Run Club",
+      "day": 2,
+      "time": "19:00",
+      "durationMinutes": 90,
+      "venue": "The community room",
+      "neighbourhood": "Kitsilano",
+      "seriesId": "weekly",
+      "interests": ["run-clubs"],
+      "intents": ["friends"]
+    },
+    {
+      "id": "example-new-in-town-1",
+      "title": "Kits Run Club, again",
+      "day": 9,
+      "time": "19:00",
+      "durationMinutes": 90,
+      "venue": "The community room",
+      "neighbourhood": "Kitsilano",
+      "seriesId": "weekly",
+      "interests": ["run-clubs"],
+      "intents": ["friends"]
+    },
+    {
+      "id": "example-new-in-town-2",
+      "title": "Board game social",
+      "day": 11,
+      "time": "19:00",
+      "durationMinutes": 90,
+      "venue": "The community room",
+      "neighbourhood": "Kitsilano",
+      "seriesId": null,
+      "interests": ["board-games"],
+      "intents": ["friends"]
+    },
+    {
+      "id": "example-new-in-town-3",
+      "title": "Language exchange",
+      "day": 12,
+      "time": "19:00",
+      "durationMinutes": 90,
+      "venue": "The community room",
+      "neighbourhood": "Kitsilano",
+      "seriesId": null,
+      "interests": ["language-exchange"],
+      "intents": ["friends"]
+    },
+    {
+      "id": "example-new-in-town-4",
+      "title": "Kits Run Club, week three",
+      "day": 16,
+      "time": "19:00",
+      "durationMinutes": 90,
+      "venue": "The community room",
+      "neighbourhood": "Kitsilano",
+      "seriesId": "weekly",
+      "interests": ["run-clubs"],
+      "intents": ["friends"]
+    }
+  ],
+  "pod": {
+    "eventId": "example-new-in-town-0",
+    "members": ["example-new-in-town-sam", "example-new-in-town-priya"],
+    "word": "Cedar"
+  },
+  "beats": {
+    "afterHours": 2,
+    "suggestionDays": 1
+  }
+}
