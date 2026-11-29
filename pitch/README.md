@@ -1,5 +1,9 @@
 # Pitch deck
 
+> **Final pitch (the live presentation, started 2026-11-29):** <https://claude.ai/artifact/FihAKt1e61uwcLZmmBrjsz>. Source in [`final/project/`](final/project/) (same file format as below), its images in `final/assets/`. Minimal slides for a spoken talk: the script lives in each slide's speaker notes. Slides so far: cover, origin (the founder's story), initial outreach (3 people, 3 cities, their replies), Reddit outreach (r/askvan, 60+ responses), findings (the four most common barriers across the 17 responses in the screenshots: 3 outreach replies and 14 Reddit comments, hand-sorted 2026-11-29), and the problem in two parts: before they meet (people who want to connect can't tell who else does: the r/Vancouver4Friends post with 12 upvotes and no one reaching out) and after they meet (follow-through). Republish with `root: pitch/final`. The outreach screenshots are cropped to the answers only, with no names or email addresses; keep it that way.
+>
+> The rest of this file describes the earlier 10-slide pre-seed deck.
+
 Firefly's pre-seed pitch deck: 10 slides in the order YC-backed seed decks use (restructured 2026-11-27): title, problem, solution, traction, unique advantage, business model, market, team, ask, close. Design discipline is applied to every slide rather than given one: large type, one idea per slide, the caveats in the speaker notes. The narrative borrows from Airbnb, the product framing from Dropbox, and the business model framing from LinkedIn.
 
 - **Live, editable deck:** <https://claude.ai/artifact/PCzS7mCZL2jRaWLY3UpTqg> (a claude.ai Slides artifact; private until shared from its Share menu, which also exports PowerPoint and PDF).
