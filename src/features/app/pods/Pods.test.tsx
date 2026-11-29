@@ -356,7 +356,7 @@ describe('your people', () => {
     })
     expect(await screen.findByRole('link', { name: 'Rin' })).toHaveAttribute(
       'href',
-      '/app/people/real-person',
+      '/app/circles/circle-real-person',
     )
   })
 

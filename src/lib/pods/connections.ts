@@ -1,3 +1,4 @@
+import { formCircles, leaveCircle, parseCircles, type Circle } from '../circles/circles.ts'
 import type { CityEvent } from '../events.ts'
 import { isPrompt, isSocialNetwork, type Prompt, type SocialNetwork } from './answers.ts'
 import { isEventIntent, type EventIntent } from './intents.ts'
@@ -29,6 +30,7 @@ export interface Connection {
 }
 
 export interface ConnectionsState {
+  circles: Circle[]
   /** The one prompt answer pod-mates see, asked the first time someone opts in. */
   podAnswer: { prompt: Prompt; answer: string } | null
   /** The person's own handles, entered the first time they share one. */
@@ -51,6 +53,7 @@ export interface ConnectionsState {
 }
 
 export const EMPTY_CONNECTIONS: ConnectionsState = {
+  circles: [],
   podAnswer: null,
   socials: {},
   optIns: {},
@@ -68,6 +71,7 @@ export const EMPTY_CONNECTIONS: ConnectionsState = {
 export type PreviewStep = 'pod' | 'event' | 'after'
 
 export type ConnectionsAction =
+  | { type: 'leave-circle'; circleId: string }
   | { type: 'opt-in'; eventId: string; optIn: OptIn; podAnswer: { prompt: Prompt; answer: string } }
   | { type: 'decline'; eventId: string }
   | { type: 'undecline'; eventId: string }
@@ -93,6 +97,8 @@ export function connectionsReducer(
   action: ConnectionsAction,
 ): ConnectionsState {
   switch (action.type) {
+    case 'leave-circle':
+      return { ...state, circles: leaveCircle(state.circles, action.circleId) }
     case 'opt-in':
       return {
         ...state,
@@ -127,6 +133,10 @@ export function connectionsReducer(
     case 'picks-sent':
       return {
         ...state,
+        circles: formCircles(
+          state.circles,
+          action.connections.filter((c) => !state.blocked.includes(c.personId)),
+        ),
         picksSent: addOnce(state.picksSent, action.eventId),
         connections: [
           ...state.connections.filter(
@@ -329,7 +339,11 @@ const previewStep = (v: unknown): PreviewStep | null =>
 export function parseConnections(raw: unknown): ConnectionsState {
   const r = asObject(raw)
   if (!r) return EMPTY_CONNECTIONS
+  const connections = Array.isArray(r.connections)
+    ? r.connections.map(parseConnection).filter((c): c is Connection => c !== null)
+    : []
   return {
+    circles: formCircles(parseCircles(r.circles), connections),
     podAnswer: parsePodAnswer(r.podAnswer),
     socials: parseSocials(r.socials),
     optIns: recordOf(r.optIns, parseOptIn),
@@ -338,9 +352,7 @@ export function parseConnections(raw: unknown): ConnectionsState {
     metBack: recordOf(r.metBack, (v) => (Array.isArray(v) ? strings(v) : null)),
     picks: recordOf(r.picks, parsePicks),
     picksSent: strings(r.picksSent),
-    connections: Array.isArray(r.connections)
-      ? r.connections.map(parseConnection).filter((c): c is Connection => c !== null)
-      : [],
+    connections,
     blocked: strings(r.blocked),
     reported: strings(r.reported),
     preview: recordOf(r.preview, previewStep),

@@ -53,7 +53,13 @@ export function setDemo(session: DemoSession | null) {
   for (const listener of listeners) listener()
 }
 export function startDemo(scenarioId = 'collaborators', now = new Date()) {
-  for (const key of ['firefly.connections.v1', 'firefly.plans.v1', 'firefly.circles.v1', 'profile'])
+  for (const key of [
+    'firefly.connections.v1',
+    'firefly.connections.v2',
+    'firefly.plans.v1',
+    'firefly.circles.v1',
+    'profile',
+  ])
     removeStored(`firefly.demo.${key}`)
   setDemo({ scenarioId, anchor: now.getTime(), offset: 0 })
 }

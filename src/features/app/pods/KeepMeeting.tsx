@@ -1,3 +1,4 @@
+import { circleIdFor } from '../../../lib/circles/circles.ts'
 import { Link } from 'react-router'
 import { firstNames, sendPicks } from '../../../data/pods.ts'
 import type { CityEvent } from '../../../lib/events.ts'
@@ -25,7 +26,13 @@ export function KeepMeeting({ event }: { event: CityEvent }) {
         <ul className="a-rows">
           {mutual.map((c) => (
             <li key={c.personId} className="a-row">
-              <Link className="a-row__title" to={`/app/people/${encodeURIComponent(c.personId)}`}>
+              <Link
+                className="a-row__title"
+                to={`/app/circles/${encodeURIComponent(circleIdFor(c.personId))}`}
+              >
+                Your circle with {c.firstName}
+              </Link>
+              <Link className="text-link" to={`/app/people/${encodeURIComponent(c.personId)}`}>
                 {c.firstName}
               </Link>
             </li>
