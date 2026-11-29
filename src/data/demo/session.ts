@@ -1,4 +1,4 @@
-import { parseScenario, type Scenario } from '../../lib/demo/parseScenario.ts'
+import { parseScenario } from '../../lib/demo/parseScenario.ts'
 import { scenarioEvents } from '../../lib/demo/events.ts'
 import { readStored, writeStored, removeStored } from '../../lib/platform/index.ts'
 import collaborators from './scenarios/collaborators.json'
@@ -62,8 +62,4 @@ export function startDemo(scenarioId = 'collaborators', now = new Date()) {
   ])
     removeStored(`firefly.demo.${key}`)
   setDemo({ scenarioId, anchor: now.getTime(), offset: 0 })
-}
-
-export function eventsForDemo(session: DemoSession, scenario: Scenario) {
-  return scenarioEvents(scenario, new Date(session.anchor))
 }

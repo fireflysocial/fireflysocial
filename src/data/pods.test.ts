@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { EMPTY_CONNECTIONS, connectionsReducer } from '../lib/pods/connections.ts'
+import { startTestDemo } from '../test/demo.ts'
 import { makeEvent } from '../test/fixtures.ts'
 import { deleteConnections, loadConnections, saveConnections } from './connections.ts'
 import { EXAMPLE_PEOPLE } from './examplePeople.ts'
@@ -97,5 +98,40 @@ describe('the example crowd always has a pod for any single intent', () => {
         expect(pod.kind).toBe('pod')
       }
     }
+  })
+})
+
+describe('the demo scenario’s pod', () => {
+  afterEach(() => {
+    localStorage.clear()
+  })
+
+  it('is the scenario’s people, at the scenario’s event only, minus anyone blocked', async () => {
+    const events = startTestDemo('collaborators')
+    const first = events.find((e) => e.id === 'collab-build-1')
+    const other = events.find((e) => e.id === 'collab-hack')
+    if (!first || !other) throw new Error('missing scenario events')
+    const pod = await getPod(first, me)
+    if (pod.kind !== 'pod') throw new Error('expected a pod')
+    expect(pod.podWord).toBe('Cedar')
+    expect(pod.mates.map((m) => m.id)).toEqual(['collab-sam', 'collab-priya', 'collab-jordan'])
+    expect(await getPod(other, me)).toEqual({ kind: 'none' })
+    const everyone = ['collab-sam', 'collab-priya', 'collab-jordan']
+    expect(await getPod(first, { ...me, blocked: everyone })).toEqual({ kind: 'none' })
+  })
+
+  it('answers with the scenario’s scripted people', async () => {
+    const [first] = startTestDemo('collaborators')
+    if (!first) throw new Error('missing scenario event')
+    const everyone = ['collab-sam', 'collab-priya', 'collab-jordan']
+    expect((await confirmMet(first, everyone)).map((p) => p.firstName)).toEqual([
+      'Sam',
+      'Priya',
+      'Jordan',
+    ])
+    // Jordan met Alex back but doesn't keep meeting: that pick is never revealed.
+    expect((await sendPicks(first, everyone)).map((c) => c.firstName)).toEqual(['Sam', 'Priya'])
+    expect(firstNames(['collab-sam'])).toEqual({ 'collab-sam': 'Sam' })
+    expect(sharedWithMe('collab-priya')).toEqual({ instagram: '@example.priya' })
   })
 })

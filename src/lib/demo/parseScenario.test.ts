@@ -6,7 +6,7 @@ import { scenarioEvents } from './events.ts'
 
 describe('editable scenarios', () => {
   it('loads both scenarios', () => {
-    expect(parseScenario(raw).people).toHaveLength(2)
+    expect(parseScenario(raw).people).toHaveLength(3)
     expect(parseScenario(other).profile.intents).toEqual(['friends'])
   })
   it.each([null, [], 1])('rejects non-objects %j', (v) => {
@@ -89,13 +89,17 @@ describe('editable scenarios', () => {
       const s = parseScenario(raw)
       s.city = { ...s.city, timeZone }
       const events = scenarioEvents(s, new Date('2026-03-06T12:00:00Z'))
-      expect(events).toHaveLength(5)
-      for (const e of events)
-        expect(
-          new Intl.DateTimeFormat('en', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(
-            new Date(e.startsAt),
-          ),
-        ).toBe('19')
+      expect(events).toHaveLength(7)
+      const local = new Intl.DateTimeFormat('en', {
+        timeZone,
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      })
+      // Every event starts at its own local time, on both sides of the DST change.
+      for (const [i, e] of events.entries()) {
+        expect(local.format(new Date(e.startsAt))).toBe(s.events[i]?.time)
+      }
     },
   )
 })

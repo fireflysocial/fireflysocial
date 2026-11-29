@@ -1,4 +1,6 @@
 import { formCircles, leaveCircle, parseCircles, type Circle } from '../circles/circles.ts'
+import { inviteReducer, type InviteAction } from '../circles/invite.ts'
+import { togetherReducer, type TogetherAction } from '../circles/plans.ts'
 import type { CityEvent } from '../events.ts'
 import { isPrompt, isSocialNetwork, type Prompt, type SocialNetwork } from './answers.ts'
 import { isEventIntent, type EventIntent } from './intents.ts'
@@ -30,7 +32,10 @@ export interface Connection {
 }
 
 export interface ConnectionsState {
+  /** Lasting groups of 2–3 people who chose to keep meeting (connection-flow.md §H). */
   circles: Circle[]
+  /** Updates the person has already seen, so only new ones show the unread dot. */
+  seenUpdates: string[]
   /** The one prompt answer pod-mates see, asked the first time someone opts in. */
   podAnswer: { prompt: Prompt; answer: string } | null
   /** The person's own handles, entered the first time they share one. */
@@ -54,6 +59,7 @@ export interface ConnectionsState {
 
 export const EMPTY_CONNECTIONS: ConnectionsState = {
   circles: [],
+  seenUpdates: [],
   podAnswer: null,
   socials: {},
   optIns: {},
@@ -71,7 +77,10 @@ export const EMPTY_CONNECTIONS: ConnectionsState = {
 export type PreviewStep = 'pod' | 'event' | 'after'
 
 export type ConnectionsAction =
+  | { type: 'together'; circleId: string; action: TogetherAction }
+  | InviteAction
   | { type: 'leave-circle'; circleId: string }
+  | { type: 'updates-seen'; ids: string[] }
   | { type: 'opt-in'; eventId: string; optIn: OptIn; podAnswer: { prompt: Prompt; answer: string } }
   | { type: 'decline'; eventId: string }
   | { type: 'undecline'; eventId: string }
@@ -80,7 +89,7 @@ export type ConnectionsAction =
   | { type: 'toggle-met'; eventId: string; personId: string }
   | { type: 'met-confirmed'; eventId: string; mutual: string[] }
   | { type: 'pick'; eventId: string; personId: string; pick: Pick }
-  | { type: 'picks-sent'; eventId: string; connections: Connection[] }
+  | { type: 'picks-sent'; eventId: string; connections: Connection[]; at: string }
   | { type: 'share'; personId: string; network: SocialNetwork; handle: string }
   | { type: 'block'; personId: string }
   | { type: 'report'; personId: string }
@@ -97,8 +106,24 @@ export function connectionsReducer(
   action: ConnectionsAction,
 ): ConnectionsState {
   switch (action.type) {
+    case 'together':
+      return {
+        ...state,
+        circles: state.circles.map((c) =>
+          c.id === action.circleId ? togetherReducer(c, action.action) : c,
+        ),
+      }
+    case 'invite':
+    case 'invite-reply':
+    case 'invite-seen':
+      return {
+        ...state,
+        circles: inviteReducer(state.circles, state.connections, state.blocked, action),
+      }
     case 'leave-circle':
       return { ...state, circles: leaveCircle(state.circles, action.circleId) }
+    case 'updates-seen':
+      return { ...state, seenUpdates: [...new Set([...state.seenUpdates, ...action.ids])] }
     case 'opt-in':
       return {
         ...state,
@@ -136,6 +161,7 @@ export function connectionsReducer(
         circles: formCircles(
           state.circles,
           action.connections.filter((c) => !state.blocked.includes(c.personId)),
+          action.at,
         ),
         picksSent: addOnce(state.picksSent, action.eventId),
         connections: [
@@ -161,10 +187,18 @@ export function connectionsReducer(
         ),
       }
     case 'block':
+      // Immediate and carried forward: out of every circle (a circle left empty is closed),
+      // and never suggested, invited or placed in a pod with the person again.
       return {
         ...state,
         blocked: addOnce(state.blocked, action.personId),
         connections: state.connections.filter((c) => c.personId !== action.personId),
+        circles: state.circles.map((c) => {
+          const invite = c.invite?.personId === action.personId ? null : c.invite
+          if (!c.members.includes(action.personId)) return { ...c, invite }
+          const members = c.members.filter((id) => id !== action.personId)
+          return members.length ? { ...c, members, invite } : { ...c, invite, left: true }
+        }),
       }
     case 'report':
       return { ...state, reported: addOnce(state.reported, action.personId) }
@@ -344,6 +378,7 @@ export function parseConnections(raw: unknown): ConnectionsState {
     : []
   return {
     circles: formCircles(parseCircles(r.circles), connections),
+    seenUpdates: strings(r.seenUpdates),
     podAnswer: parsePodAnswer(r.podAnswer),
     socials: parseSocials(r.socials),
     optIns: recordOf(r.optIns, parseOptIn),

@@ -447,6 +447,12 @@ html:has(.app) {
 
 /* ---------- Rows and facts ---------- */
 
+.plain-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .a-rows {
   list-style: none;
   padding: 0;
@@ -1768,19 +1774,112 @@ html:has(.app) {
   }
 }
 
+.dot--dusk {
+  background: var(--dusk);
+}
+
+/* ---------- Demo bar: clearly a demo, one line on a phone, options folded away ---------- */
+
 .demo-bar {
-  padding: calc(8px + var(--safe-top)) calc(16px + var(--safe-right)) 8px
-    calc(16px + var(--safe-left));
-  border-bottom: 1px solid var(--a-rule);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: calc(var(--safe-top) + 8px) var(--gutter-right) 8px var(--gutter-left);
+  border-bottom: 1px solid var(--rule);
+  background: var(--black);
 }
-.demo-bar .row-actions {
+
+.demo-bar__row {
+  display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
 }
+
+.demo-bar__next {
+  color: var(--dusk);
+  text-align: left;
+}
+
+.demo-bar__options {
+  position: relative;
+}
+
+.demo-bar__options summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+/* Options open as a small panel under the bar, so the bar itself stays two lines. */
+.demo-bar__options .row-actions {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 30;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--gutter));
+  padding: 12px 16px;
+  background: var(--raised);
+  border: 1px solid var(--rule-strong);
+}
+
 .demo-bar select {
   max-width: 100%;
   min-height: 44px;
   font-size: 1rem;
 }
-.demo-bar label {
-  max-width: 100%;
+
+/* The demo bar already clears the notch, so the page below doesn't clear it again. */
+.app:has(.demo-bar) .app-main {
+  padding-top: 24px;
+}
+
+@media (width >= 900px) {
+  .demo-bar {
+    margin-top: calc(var(--bar) + var(--safe-top));
+    padding-top: 8px;
+  }
+
+  .app:has(.demo-bar) .app-main {
+    padding-top: 48px;
+  }
+}
+
+/* ---------- Circles ---------- */
+
+.updates-link {
+  align-self: flex-start;
+}
+
+.established {
+  padding: 16px 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+
+.plan {
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+
+/* The met count settles into its new value; with reduced motion it's simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  .circle-count {
+    animation: count-in 480ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .established {
+    animation: count-in 640ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes count-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
 }

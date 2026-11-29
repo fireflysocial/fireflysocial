@@ -5,6 +5,7 @@ import type { Connection, OptIn } from '../lib/pods/connections.ts'
 import { formPods } from '../lib/pods/formPods.ts'
 import type { EventIntent } from '../lib/pods/intents.ts'
 import { podReason } from '../lib/pods/podReason.ts'
+import { activeScenario } from './demo/session.ts'
 import { EXAMPLE_PEOPLE, type ExamplePerson } from './examplePeople.ts'
 
 /**
@@ -57,7 +58,32 @@ interface Me {
   blocked: readonly string[]
 }
 
+/** The made-up people on the other side: the demo scenario's, or the general examples. */
+function examplePeople(): readonly ExamplePerson[] {
+  return activeScenario()?.people ?? EXAMPLE_PEOPLE
+}
+
+/** In the demo, the scenario says who's in the pod and for which event; no other event has one. */
+function scenarioPod(event: CityEvent, me: Me): PodView | null {
+  const scenario = activeScenario()
+  if (!scenario) return null
+  const { pod } = scenario
+  const mates = scenario.people.filter(
+    (p) => event.id === pod.eventId && pod.members.includes(p.id) && !me.blocked.includes(p.id),
+  )
+  if (mates.length === 0) return { kind: 'none' }
+  return {
+    kind: 'pod',
+    podWord: pod.word,
+    reason: podReason([{ intents: me.optIn.intents, interests: me.interests }, ...mates]),
+    mates: mates.map(card),
+    isExample: true,
+  }
+}
+
 export function getPod(event: CityEvent, me: Me): Promise<PodView> {
+  const scripted = scenarioPod(event, me)
+  if (scripted) return Promise.resolve(scripted)
   const crowd = EXAMPLE_PEOPLE.filter((p) => !me.blocked.includes(p.id))
   // Pairs need an even number of people; keep the example crowd even so the demo always works.
   const others = me.optIn.mode === 'one' && crowd.length % 2 === 0 ? crowd.slice(0, -1) : crowd
@@ -97,17 +123,21 @@ export function confirmMet(
   tapped: readonly string[],
 ): Promise<{ id: string; firstName: string }[]> {
   return Promise.resolve(
-    EXAMPLE_PEOPLE.filter((p) => tapped.includes(p.id) && p.metBack).map((p) => ({
-      id: p.id,
-      firstName: p.firstName,
-    })),
+    examplePeople()
+      .filter((p) => tapped.includes(p.id) && p.metBack)
+      .map((p) => ({
+        id: p.id,
+        firstName: p.firstName,
+      })),
   )
 }
 
 /** First names of people who met the person back, for the keep-meeting screen. */
 export function firstNames(ids: readonly string[]): Record<string, string> {
   return Object.fromEntries(
-    EXAMPLE_PEOPLE.filter((p) => ids.includes(p.id)).map((p) => [p.id, p.firstName]),
+    examplePeople()
+      .filter((p) => ids.includes(p.id))
+      .map((p) => [p.id, p.firstName]),
   )
 }
 
@@ -117,18 +147,20 @@ export function firstNames(ids: readonly string[]): Record<string, string> {
  */
 export function sendPicks(event: CityEvent, keep: readonly string[]): Promise<Connection[]> {
   return Promise.resolve(
-    EXAMPLE_PEOPLE.filter((p) => keep.includes(p.id) && p.keepsMeeting).map((p) => ({
-      personId: p.id,
-      firstName: p.firstName,
-      eventId: event.id,
-      eventTitle: event.title,
-      metAt: event.startsAt,
-      shared: [],
-    })),
+    examplePeople()
+      .filter((p) => keep.includes(p.id) && p.keepsMeeting)
+      .map((p) => ({
+        personId: p.id,
+        firstName: p.firstName,
+        eventId: event.id,
+        eventTitle: event.title,
+        metAt: event.startsAt,
+        shared: [],
+      })),
   )
 }
 
 /** What a connection chose to share back (simulated for example people). */
 export function sharedWithMe(personId: string): Partial<Record<SocialNetwork, string>> {
-  return EXAMPLE_PEOPLE.find((p) => p.id === personId)?.shares ?? {}
+  return examplePeople().find((p) => p.id === personId)?.shares ?? {}
 }

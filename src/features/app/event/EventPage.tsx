@@ -1,3 +1,4 @@
+import { GoTogether } from '../circles/GoTogether.tsx'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ArrowIcon } from '../../../components/ArrowIcon.tsx'
@@ -164,6 +165,7 @@ export function EventPage() {
           </div>
         )}
 
+        <GoTogether event={event} />
         {going && <MeetingPeople event={event} />}
 
         <div className="row-actions">

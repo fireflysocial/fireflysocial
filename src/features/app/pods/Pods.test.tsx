@@ -242,7 +242,7 @@ describe('the pod, step by step (example pod)', () => {
       .getAllByRole('link')
       .find((a) => a.getAttribute('href')?.startsWith('/app/people/'))
     if (!person) throw new Error('expected a connection')
-    const name = person.textContent
+    const name = person.textContent.replace('Share a way to stay in touch with ', '')
     await user.click(person)
 
     expect(await screen.findByRole('heading', { name })).toBeInTheDocument()
@@ -310,7 +310,12 @@ describe('the pod, step by step (example pod)', () => {
         step(
           { type: 'preview', eventId: later.id, step: 'after' },
           { type: 'met-confirmed', eventId: later.id, mutual: [] },
-          { type: 'picks-sent', eventId: later.id, connections: [] },
+          {
+            type: 'picks-sent',
+            at: '2026-12-01T00:00:00.000Z',
+            eventId: later.id,
+            connections: [],
+          },
         ),
         'See how it went',
       ],
@@ -347,12 +352,17 @@ describe('your people', () => {
   it('lists mutual connections on Plans, or says how they get there', async () => {
     const empty = renderApp('/app/plans', { profile })
     expect(
-      await screen.findByText(/both choose to keep meeting, they show up here/),
+      await screen.findByText(/both choose to keep meeting, you become a circle/),
     ).toBeInTheDocument()
     empty.unmount()
     renderApp('/app/plans', {
       profile,
-      connections: connections({ type: 'picks-sent', eventId: later.id, connections: [someone] }),
+      connections: connections({
+        type: 'picks-sent',
+        at: '2026-12-01T00:00:00.000Z',
+        eventId: later.id,
+        connections: [someone],
+      }),
     })
     expect(await screen.findByRole('link', { name: 'Rin' })).toHaveAttribute(
       'href',
@@ -363,7 +373,12 @@ describe('your people', () => {
   it('shows nothing shared yet for someone who hasn’t, and redirects for strangers', async () => {
     const view = renderApp('/app/people/real-person', {
       profile,
-      connections: connections({ type: 'picks-sent', eventId: later.id, connections: [someone] }),
+      connections: connections({
+        type: 'picks-sent',
+        at: '2026-12-01T00:00:00.000Z',
+        eventId: later.id,
+        connections: [someone],
+      }),
     })
     expect(await screen.findByText('Nothing yet.')).toBeInTheDocument()
     expect(screen.queryByText(/made-up example person/)).not.toBeInTheDocument()

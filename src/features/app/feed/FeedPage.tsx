@@ -8,6 +8,7 @@ import { FeedRow } from './FeedRow.tsx'
 import { HiddenRow } from './HiddenRow.tsx'
 import { QuietCards } from './QuietCards.tsx'
 import { RankedBy } from './RankedBy.tsx'
+import { UpdatesLink } from '../circles/UpdatesLink.tsx'
 
 /** The personal feed (v4 §1): this week's events, ranked for this person, each saying why. */
 export function FeedPage() {
@@ -42,6 +43,7 @@ export function FeedPage() {
           <span className="ctx">This week in {city.name}</span>
           <h1 className="title">Hi, {profile.firstName}</h1>
         </header>
+        <UpdatesLink />
         {list?.some((e) => e.isExample) && (
           <ExampleNote>
             These are made-up example events. Firefly’s city-wide event search isn’t live yet.

@@ -1,124 +1,174 @@
 {
-  "note": "Everything here is made up: people, events, profiles and replies.",
+  "note": "Everything here is made up: the people, events, venues, profiles and replies. Edit freely; see src/data/demo/README.md.",
   "id": "collaborators",
-  "title": "Find your collaborators",
+  "title": "Finding collaborators",
   "cityId": "vancouver",
   "profile": {
     "firstName": "Alex",
     "interests": ["startup-meetups", "hackathons", "climbing"],
-    "intents": ["collaborators"]
+    "intents": ["collaborators", "cofounder"]
   },
   "people": [
     {
-      "id": "example-collaborators-sam",
+      "id": "collab-sam",
       "firstName": "Sam",
       "intents": ["find-collaborators"],
       "interests": ["startup-meetups", "hackathons", "climbing"],
-      "prompt": "Ask me about",
-      "answer": "building things with friends",
+      "prompt": "The last thing I got nerdy about",
+      "answer": "offline-first map apps",
       "shares": {
-        "instagram": "@example.sam"
+        "linkedin": "linkedin.com/in/example-sam"
       },
       "metBack": true,
       "keepsMeeting": true,
       "acceptsGoTogether": {
-        "example-collaborators-0": true,
-        "example-collaborators-1": true,
-        "example-collaborators-2": true,
-        "example-collaborators-3": true,
-        "example-collaborators-4": true
+        "collab-build-1": true,
+        "collab-boulder": true,
+        "collab-build-2": true,
+        "collab-hack": true,
+        "collab-teardown": true,
+        "collab-build-3": true,
+        "collab-build-4": true
       },
       "acceptsCircleInvite": true,
-      "replyMinutes": 2
+      "replyMinutes": 20
     },
     {
-      "id": "example-collaborators-priya",
+      "id": "collab-priya",
       "firstName": "Priya",
-      "intents": ["find-collaborators"],
-      "interests": ["startup-meetups", "hackathons", "climbing"],
+      "intents": ["meet-cofounder", "find-collaborators"],
+      "interests": ["startup-meetups", "tech-talks", "climbing"],
       "prompt": "Ask me about",
-      "answer": "my favourite weekend projects",
+      "answer": "turning spreadsheets into products",
       "shares": {
         "instagram": "@example.priya"
       },
       "metBack": true,
       "keepsMeeting": true,
       "acceptsGoTogether": {
-        "example-collaborators-0": true,
-        "example-collaborators-1": true,
-        "example-collaborators-2": true,
-        "example-collaborators-3": false,
-        "example-collaborators-4": true
+        "collab-build-1": true,
+        "collab-boulder": true,
+        "collab-build-2": true,
+        "collab-hack": true,
+        "collab-teardown": false,
+        "collab-build-3": true,
+        "collab-build-4": true
       },
       "acceptsCircleInvite": true,
-      "replyMinutes": 3
+      "replyMinutes": 45
+    },
+    {
+      "id": "collab-jordan",
+      "firstName": "Jordan",
+      "intents": ["grow-network"],
+      "interests": ["networking-nights", "startup-meetups"],
+      "prompt": "A small thing that makes my week",
+      "answer": "a really good flat white",
+      "shares": {},
+      "metBack": true,
+      "keepsMeeting": false,
+      "acceptsGoTogether": {
+        "collab-build-1": false,
+        "collab-boulder": false,
+        "collab-build-2": false,
+        "collab-hack": false,
+        "collab-teardown": false,
+        "collab-build-3": false,
+        "collab-build-4": false
+      },
+      "acceptsCircleInvite": false,
+      "replyMinutes": 30
     }
   ],
   "events": [
     {
-      "id": "example-collaborators-0",
-      "title": "Build night",
+      "id": "collab-build-1",
+      "title": "Founders’ build night",
       "day": 2,
       "time": "19:00",
-      "durationMinutes": 90,
-      "venue": "The community room",
+      "durationMinutes": 150,
+      "venue": "Hatch Studio",
       "neighbourhood": "Mount Pleasant",
-      "seriesId": "weekly",
-      "interests": ["startup-meetups"],
-      "intents": ["collaborators"]
+      "seriesId": "build-night",
+      "interests": ["startup-meetups", "hackathons"],
+      "intents": ["collaborators", "cofounder"]
     },
     {
-      "id": "example-collaborators-1",
-      "title": "Build night, again",
-      "day": 9,
-      "time": "19:00",
-      "durationMinutes": 90,
-      "venue": "The community room",
-      "neighbourhood": "Mount Pleasant",
-      "seriesId": "weekly",
-      "interests": ["startup-meetups"],
-      "intents": ["collaborators"]
-    },
-    {
-      "id": "example-collaborators-2",
-      "title": "Weekend hackathon",
-      "day": 11,
-      "time": "19:00",
-      "durationMinutes": 90,
-      "venue": "The community room",
-      "neighbourhood": "Mount Pleasant",
-      "seriesId": null,
-      "interests": ["hackathons"],
-      "intents": ["collaborators"]
-    },
-    {
-      "id": "example-collaborators-3",
-      "title": "Startup conversations",
-      "day": 12,
-      "time": "19:00",
-      "durationMinutes": 90,
-      "venue": "The community room",
-      "neighbourhood": "Mount Pleasant",
+      "id": "collab-boulder",
+      "title": "Bouldering social",
+      "day": 6,
+      "time": "18:30",
+      "durationMinutes": 120,
+      "venue": "The Crag Room",
+      "neighbourhood": "Fairview",
       "seriesId": null,
       "interests": ["climbing"],
+      "intents": ["friends", "collaborators"]
+    },
+    {
+      "id": "collab-build-2",
+      "title": "Founders’ build night",
+      "day": 9,
+      "time": "19:00",
+      "durationMinutes": 150,
+      "venue": "Hatch Studio",
+      "neighbourhood": "Mount Pleasant",
+      "seriesId": "build-night",
+      "interests": ["startup-meetups", "hackathons"],
+      "intents": ["collaborators", "cofounder"]
+    },
+    {
+      "id": "collab-hack",
+      "title": "Civic hackathon: tools for neighbours",
+      "day": 11,
+      "time": "10:00",
+      "durationMinutes": 420,
+      "venue": "Strathcona Commons",
+      "neighbourhood": "Strathcona",
+      "seriesId": null,
+      "interests": ["hackathons", "tech-talks"],
       "intents": ["collaborators"]
     },
     {
-      "id": "example-collaborators-4",
-      "title": "Build night, week three",
+      "id": "collab-teardown",
+      "title": "Product teardown breakfast",
+      "day": 13,
+      "time": "08:00",
+      "durationMinutes": 90,
+      "venue": "Pour House Coffee",
+      "neighbourhood": "Gastown",
+      "seriesId": null,
+      "interests": ["startup-meetups", "coffee-meetups"],
+      "intents": ["network", "collaborators"]
+    },
+    {
+      "id": "collab-build-3",
+      "title": "Founders’ build night",
       "day": 16,
       "time": "19:00",
-      "durationMinutes": 90,
-      "venue": "The community room",
+      "durationMinutes": 150,
+      "venue": "Hatch Studio",
       "neighbourhood": "Mount Pleasant",
-      "seriesId": "weekly",
-      "interests": ["startup-meetups"],
-      "intents": ["collaborators"]
+      "seriesId": "build-night",
+      "interests": ["startup-meetups", "hackathons"],
+      "intents": ["collaborators", "cofounder"]
+    },
+    {
+      "id": "collab-build-4",
+      "title": "Founders’ build night",
+      "day": 23,
+      "time": "19:00",
+      "durationMinutes": 150,
+      "venue": "Hatch Studio",
+      "neighbourhood": "Mount Pleasant",
+      "seriesId": "build-night",
+      "interests": ["startup-meetups", "hackathons"],
+      "intents": ["collaborators", "cofounder"]
     }
   ],
   "pod": {
-    "eventId": "example-collaborators-0",
-    "members": ["example-collaborators-sam", "example-collaborators-priya"],
+    "eventId": "collab-build-1",
+    "members": ["collab-sam", "collab-priya", "collab-jordan"],
     "word": "Cedar"
   },
   "beats": {

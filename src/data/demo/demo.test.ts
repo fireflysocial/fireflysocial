@@ -35,7 +35,7 @@ it('validates stored sessions and scopes demo state', () => {
   const stop = watchDemo(listener)
   startDemo('collaborators', NOW)
   expect(activeScenario()).toEqual(scenarios[0])
-  expect(demoEvents()).toHaveLength(5)
+  expect(demoEvents()).toHaveLength(7)
   expect(storageScope()).toBe('firefly.demo.')
   expect(listener).toHaveBeenCalledOnce()
   stop()

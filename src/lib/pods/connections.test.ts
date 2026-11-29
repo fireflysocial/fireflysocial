@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { circle, connection } from '../../test/circles.ts'
 import { inHours, makeEvent, NOW } from '../../test/fixtures.ts'
 import {
   connectionsReducer,
@@ -62,8 +63,8 @@ describe('connectionsReducer', () => {
     const state = run(
       { type: 'pick', eventId: 'e', personId: 'p1', pick: 'keep' },
       { type: 'pick', eventId: 'e', personId: 'p2', pick: 'not' },
-      { type: 'picks-sent', eventId: 'e', connections: [sam] },
-      { type: 'picks-sent', eventId: 'e', connections: [sam] },
+      { type: 'picks-sent', at: '2026-12-01T00:00:00.000Z', eventId: 'e', connections: [sam] },
+      { type: 'picks-sent', at: '2026-12-01T00:00:00.000Z', eventId: 'e', connections: [sam] },
     )
     expect(state.picks).toEqual({ e: { p1: 'keep', p2: 'not' } })
     expect(state.picksSent).toEqual(['e'])
@@ -72,7 +73,12 @@ describe('connectionsReducer', () => {
 
   it('shares socials one network at a time, remembering the handle', () => {
     const state = run(
-      { type: 'picks-sent', eventId: 'e', connections: [sam, { ...sam, personId: 'p2' }] },
+      {
+        type: 'picks-sent',
+        at: '2026-12-01T00:00:00.000Z',
+        eventId: 'e',
+        connections: [sam, { ...sam, personId: 'p2' }],
+      },
       { type: 'share', personId: 'p1', network: 'instagram', handle: '@me' },
       { type: 'share', personId: 'p1', network: 'instagram', handle: '@me' },
     )
@@ -82,7 +88,7 @@ describe('connectionsReducer', () => {
 
   it('blocks (removing the connection), reports, and records a demo preview', () => {
     const state = run(
-      { type: 'picks-sent', eventId: 'e', connections: [sam] },
+      { type: 'picks-sent', at: '2026-12-01T00:00:00.000Z', eventId: 'e', connections: [sam] },
       { type: 'block', personId: 'p1' },
       { type: 'report', personId: 'p1' },
       { type: 'preview', eventId: 'e', step: 'pod' },
@@ -126,7 +132,12 @@ describe('stageFor', () => {
     const met = connectionsReducer(opted, { type: 'met-confirmed', eventId: 'e', mutual: [] })
     expect(stage(met, 49)).toBe('met')
     expect(stage(met, 51)).toBe('pick')
-    const sent = connectionsReducer(met, { type: 'picks-sent', eventId: 'e', connections: [] })
+    const sent = connectionsReducer(met, {
+      type: 'picks-sent',
+      at: '2026-12-01T00:00:00.000Z',
+      eventId: 'e',
+      connections: [],
+    })
     expect(stage(sent, 51)).toBe('done')
     expect(stage(sent, 50 + 73)).toBe('closed')
     expect(stage(run(optIn('e'), { type: 'leave', eventId: 'e' }), 30)).toBe('left')
@@ -154,7 +165,7 @@ describe('pruneConnections', () => {
       { type: 'toggle-met', eventId: id, personId: 'p1' },
       { type: 'met-confirmed', eventId: id, mutual: ['p1'] },
       { type: 'pick', eventId: id, personId: 'p1', pick: 'keep' },
-      { type: 'picks-sent', eventId: id, connections: [] },
+      { type: 'picks-sent', at: '2026-12-01T00:00:00.000Z', eventId: id, connections: [] },
       { type: 'preview', eventId: id, step: 'after' },
     ]
     const state = run(
@@ -164,6 +175,7 @@ describe('pruneConnections', () => {
       { type: 'block', personId: 'x' },
       {
         type: 'picks-sent',
+        at: '2026-12-01T00:00:00.000Z',
         eventId: 'old',
         connections: [sam],
       },
@@ -189,7 +201,7 @@ describe('parseConnections', () => {
       { type: 'toggle-met', eventId: 'e', personId: 'p1' },
       { type: 'met-confirmed', eventId: 'e', mutual: ['p1'] },
       { type: 'pick', eventId: 'e', personId: 'p1', pick: 'keep' },
-      { type: 'picks-sent', eventId: 'e', connections: [sam] },
+      { type: 'picks-sent', at: '2026-12-01T00:00:00.000Z', eventId: 'e', connections: [sam] },
       { type: 'share', personId: 'p1', network: 'linkedin', handle: 'linkedin.com/in/me' },
       { type: 'block', personId: 'x' },
       { type: 'report', personId: 'x' },
@@ -238,5 +250,58 @@ describe('parseConnections', () => {
     expect(parsed.connections).toEqual([sam, { ...sam, personId: 'p9', shared: [] }])
     expect(parsed.preview).toEqual({ a: 'after' })
     expect(parseConnections({ connections: 'x', socials: null }).connections).toEqual([])
+  })
+})
+
+describe('circles in the connections state', () => {
+  const sam = connection('sam', 'Sam')
+  const priya = connection('priya', 'Priya')
+  const base = {
+    ...EMPTY_CONNECTIONS,
+    connections: [sam, priya],
+    circles: [
+      circle({ members: ['sam', 'priya'] }),
+      circle({
+        id: 'circle-jo',
+        members: ['jo'],
+        invite: {
+          personId: 'priya',
+          askedAt: 0,
+          replyAt: 1,
+          status: 'waiting',
+          acknowledged: false,
+        },
+      }),
+      circle({ id: 'circle-dev', members: ['dev'] }),
+    ],
+  }
+
+  it('takes a blocked person out of every circle and every invite, closing an empty circle', () => {
+    const afterPriya = connectionsReducer(base, { type: 'block', personId: 'priya' })
+    expect(afterPriya.circles[0]?.members).toEqual(['sam'])
+    expect(afterPriya.circles[1]?.invite).toBeNull()
+    expect(afterPriya.circles[2]).toEqual(base.circles[2])
+    const afterDev = connectionsReducer(base, { type: 'block', personId: 'dev' })
+    expect(afterDev.circles[2]?.left).toBe(true)
+  })
+
+  it('routes go-together, invites and seen updates to the right circle', () => {
+    const event = makeEvent({ id: 'later', startsAt: inHours(48) })
+    const asked = connectionsReducer(base, {
+      type: 'together',
+      circleId: 'circle-dev',
+      action: { type: 'ask', event, now: NOW.getTime(), replyAt: NOW.getTime() + 1 },
+    })
+    expect(asked.circles[2]?.plans).toHaveLength(1)
+    expect(asked.circles[0]?.plans).toHaveLength(0)
+    const invited = connectionsReducer(
+      { ...base, connections: [sam, priya, connection('dev', 'Dev')] },
+      { type: 'invite', circleId: 'circle-dev', personId: 'sam', now: 0, replyAt: 1 },
+    )
+    expect(invited.circles[2]?.invite?.personId).toBe('sam')
+    const seen = connectionsReducer(base, { type: 'updates-seen', ids: ['a', 'b'] })
+    const again = connectionsReducer(seen, { type: 'updates-seen', ids: ['b', 'c'] })
+    expect(again.seenUpdates).toEqual(['a', 'b', 'c'])
+    expect(parseConnections({ seenUpdates: ['a', 1] }).seenUpdates).toEqual(['a'])
   })
 })

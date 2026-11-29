@@ -21,8 +21,8 @@
 Going (v4) → Open to meeting people here? → Set your intent for this event
      → Pod forms (24h before) → Pod reveal: intents and interests only
      → Meet at the Firefly corner → "We met" (both say so)
-     → Keep meeting? (private, mutual) → Each chooses which socials to share
-     → Next shared event
+     → Keep meeting? (private, mutual) → a circle of two → Each chooses which socials to share
+     → "Go together?" on the next event → "Did you meet up?" → maybe a third person (§H)
 ```
 
 ## What changed from v3
@@ -132,6 +132,46 @@ When both people pick **Keep meeting**:
 4. **Honest about what can't be undone:** "Once Sam sees your handle, Firefly can't take it back. You can still block Sam in Firefly at any time."
 5. **The connection stays in Firefly**: first names, the event you met at, and **the next event you're both likely to enjoy** ("Kits Run Club is on again Tuesday"), so meeting again doesn't depend on DMs (v3 §6).
 
+### H. Circles and the second touch (prototype, proposed 2026-11-28)
+
+> **Proposal, built as a frontend prototype on made-up data.** Mentors and the founder named the second touch, meeting again after the first event, as Firefly's main difference. Hall (2019, *Journal of Social and Personal Relationships*) estimates roughly 50 hours together to go from acquaintance to casual friend, so the product's job is the second, third and fourth meeting, not the first introduction. This section extends §G; v3 §7's pod-to-circle graduation is the long-term version.
+
+**Circles.** A mutual Keep meeting makes a **circle** of two straight away, with no "create a group" step. A pod belongs to one event; a circle outlasts events. Circles stay small, **up to three**, so everyone gets to talk. Someone already in a circle with you never gets a second one.
+
+**The circle page** answers what's next: who's in it and why ("You're both here to find collaborators, and you both like climbing"), how many times you've met ("Met 2 times"), and **Meet again**: up to three events that fit everyone, ranked by:
+
+1. the next night of a series you've already met at ("It's on again, where you met");
+2. any other recurring event ("It happens every week");
+3. events that suit everyone's reason for coming;
+4. shared interests, then the soonest.
+
+Only the next night of each series is listed, so the suggestions offer a real choice. Members, socials they shared, block, report and leave are on the same page.
+
+**"Go together?"** is the second touch. Asking shares **one event with one circle**, the consent moment the going list needs (CLAUDE.md §8.14); nothing else about your plans is shared. Everyone asked has to say yes. On yes, the event goes into Plans as "Going with Sam" and you're marked going. A no is kind and offers the next night. After the event: **"Did you and Sam meet up?"** Yes adds a meeting; "We missed each other" doesn't, and offers another night without blame. Each plan stays about the people who were asked, even if the circle grows later.
+
+**A third person.** You can invite someone **you already keep meeting with**, not an outside friend. Everyone in the circle and the invitee have to agree. If anyone says no, it "didn't come together", and **nobody learns who** (the same rule as picks, §F). Joining folds the invitee's own circle of two with you into this one, with every meeting either had.
+
+**Established.** At **three meetings** the circle is established: a quiet line, not a badge, mirroring v3 §7's graduation at 3+ meetings.
+
+**The second-touch timeline.** Push isn't part of the prototype, so an **Updates** page (a quiet dot on the feed when something's new) shows what a notification would say. Updates are worked out from state and time, never stored:
+
+| When | Update |
+|------|--------|
+| Event end + 2 h | "How was Kits Run Club? Anyone you'd like to keep meeting?" |
+| Circle forms | "You and Sam both want to keep meeting." |
+| Formed + 1 day, if nothing's planned | "Kits Run Club is on Thursday evening. Go together with Sam?" |
+| A week after that, if still nothing | One gentle nudge. **Never more than one nudge per circle per week.** |
+| Answer to "Go together?" | "Sam is in for Kits Run Club on Thursday evening." / "Sam can't make Kits Run Club." |
+| After a go-together event | "Did you and Sam meet up at Kits Run Club?" |
+| Invite answered | "Priya joined your circle with Sam." / "That invite didn't come together." |
+| Third meeting | "You've met Sam 3 times. Sam's one of your people now." |
+
+No streaks, no "someone wants to…" teasers, no counts of anything received (CLAUDE.md §8.12). The prototype's first nudge was proposed at +5 days and moved to a week after the first so the once-a-week rule holds.
+
+**Demo mode.** "Try the demo" (welcome and sign-in) skips sign-in and plays a scripted story from JSON scenarios in `src/data/demo/scenarios/` ("Finding collaborators" and "New in town"). The demo bar's **Next** jumps to the next moment that follows from what the person did ("Next: Sam replies →"). Everything is labelled as made up. How to edit a story: `src/data/demo/README.md`.
+
+**Metrics this adds (proposals):** % of new circles that ask "Go together?" within 7 days; % of asks accepted; % of accepted plans answered "Yes, we met"; % of circles reaching 3 meetings within 6 weeks. The north star stays % of mutual connections meeting again within 21 days.
+
 ---
 
 ## Who sees what, and when
@@ -146,6 +186,9 @@ When both people pick **Keep meeting**:
 | Picks | Nobody. Only a mutual pick is revealed, and only to the two people | Non-mutual: deleted when the window closes |
 | First name | The other person, only after a mutual "We met" | With the connection |
 | Socials | Only the specific people the owner shared each one with | Until the account is deleted (shared copies can't be recalled) |
+| Circle (members, meeting count) | The members of that circle (proposed, §H) | Until a member leaves or blocks |
+| "Go together?" plan | Only the circle it was shared with (proposed, §H) | The event ends, with the going list |
+| Who declined a circle invite | Nobody | Never recorded as shown |
 
 All of these are enforced in RLS, not only in the UI (CLAUDE.md §8.2).
 

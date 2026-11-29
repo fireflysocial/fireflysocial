@@ -1,125 +1,175 @@
 {
-  "note": "Everything here is made up: people, events, profiles and replies.",
+  "note": "Everything here is made up: the people, events, venues, profiles and replies. Edit freely; see src/data/demo/README.md.",
   "id": "new-in-town",
   "title": "New in town",
   "cityId": "vancouver",
   "profile": {
-    "firstName": "Alex",
+    "firstName": "Robin",
     "interests": ["run-clubs", "board-games", "language-exchange"],
     "intents": ["friends"]
   },
   "people": [
     {
-      "id": "example-new-in-town-sam",
-      "firstName": "Sam",
+      "id": "town-maya",
+      "firstName": "Maya",
       "intents": ["make-friends"],
-      "interests": ["run-clubs", "board-games", "language-exchange"],
-      "prompt": "Ask me about",
-      "answer": "building things with friends",
+      "interests": ["run-clubs", "board-games", "hiking"],
+      "prompt": "A small thing that makes my week",
+      "answer": "Sunday pancakes",
       "shares": {
-        "instagram": "@example.sam"
+        "instagram": "@example.maya"
       },
       "metBack": true,
       "keepsMeeting": true,
       "acceptsGoTogether": {
-        "example-new-in-town-0": true,
-        "example-new-in-town-1": true,
-        "example-new-in-town-2": true,
-        "example-new-in-town-3": true,
-        "example-new-in-town-4": true
+        "town-run-1": true,
+        "town-games": true,
+        "town-run-2": true,
+        "town-lang": true,
+        "town-run-3": true,
+        "town-trivia": true,
+        "town-run-4": true
       },
       "acceptsCircleInvite": true,
-      "replyMinutes": 2
+      "replyMinutes": 15
     },
     {
-      "id": "example-new-in-town-priya",
-      "firstName": "Priya",
-      "intents": ["make-friends"],
-      "interests": ["run-clubs", "board-games", "language-exchange"],
+      "id": "town-leo",
+      "firstName": "Leo",
+      "intents": ["make-friends", "open-to-anything"],
+      "interests": ["run-clubs", "language-exchange", "trivia"],
       "prompt": "Ask me about",
-      "answer": "my favourite weekend projects",
+      "answer": "learning Portuguese badly",
       "shares": {
-        "instagram": "@example.priya"
+        "instagram": "@example.leo"
       },
       "metBack": true,
       "keepsMeeting": true,
       "acceptsGoTogether": {
-        "example-new-in-town-0": true,
-        "example-new-in-town-1": true,
-        "example-new-in-town-2": true,
-        "example-new-in-town-3": false,
-        "example-new-in-town-4": true
+        "town-run-1": true,
+        "town-games": true,
+        "town-run-2": true,
+        "town-lang": false,
+        "town-run-3": true,
+        "town-trivia": true,
+        "town-run-4": true
       },
       "acceptsCircleInvite": true,
-      "replyMinutes": 3
+      "replyMinutes": 40
+    },
+    {
+      "id": "town-ana",
+      "firstName": "Ana",
+      "intents": ["grow-network"],
+      "interests": ["run-clubs", "career-talks"],
+      "prompt": "The last thing I got nerdy about",
+      "answer": "marathon training plans",
+      "shares": {},
+      "metBack": false,
+      "keepsMeeting": false,
+      "acceptsGoTogether": {
+        "town-run-1": false,
+        "town-games": false,
+        "town-run-2": false,
+        "town-lang": false,
+        "town-run-3": false,
+        "town-trivia": false,
+        "town-run-4": false
+      },
+      "acceptsCircleInvite": false,
+      "replyMinutes": 30
     }
   ],
   "events": [
     {
-      "id": "example-new-in-town-0",
-      "title": "Kits Run Club",
+      "id": "town-run-1",
+      "title": "Kits Run Club: 5k social",
       "day": 2,
-      "time": "19:00",
+      "time": "18:30",
       "durationMinutes": 90,
-      "venue": "The community room",
+      "venue": "Kits Beach lifeguard tower",
       "neighbourhood": "Kitsilano",
-      "seriesId": "weekly",
+      "seriesId": "kits-run",
       "interests": ["run-clubs"],
       "intents": ["friends"]
     },
     {
-      "id": "example-new-in-town-1",
-      "title": "Kits Run Club, again",
-      "day": 9,
-      "time": "19:00",
-      "durationMinutes": 90,
-      "venue": "The community room",
-      "neighbourhood": "Kitsilano",
-      "seriesId": "weekly",
-      "interests": ["run-clubs"],
-      "intents": ["friends"]
-    },
-    {
-      "id": "example-new-in-town-2",
+      "id": "town-games",
       "title": "Board game social",
-      "day": 11,
+      "day": 5,
       "time": "19:00",
-      "durationMinutes": 90,
-      "venue": "The community room",
-      "neighbourhood": "Kitsilano",
+      "durationMinutes": 150,
+      "venue": "The Dice Room",
+      "neighbourhood": "Commercial Drive",
       "seriesId": null,
       "interests": ["board-games"],
+      "intents": ["friends", "events"]
+    },
+    {
+      "id": "town-run-2",
+      "title": "Kits Run Club: 5k social",
+      "day": 9,
+      "time": "18:30",
+      "durationMinutes": 90,
+      "venue": "Kits Beach lifeguard tower",
+      "neighbourhood": "Kitsilano",
+      "seriesId": "kits-run",
+      "interests": ["run-clubs"],
       "intents": ["friends"]
     },
     {
-      "id": "example-new-in-town-3",
-      "title": "Language exchange",
-      "day": 12,
+      "id": "town-lang",
+      "title": "Language exchange night",
+      "day": 11,
       "time": "19:00",
-      "durationMinutes": 90,
-      "venue": "The community room",
-      "neighbourhood": "Kitsilano",
+      "durationMinutes": 120,
+      "venue": "Café Lingua",
+      "neighbourhood": "Main Street",
       "seriesId": null,
-      "interests": ["language-exchange"],
+      "interests": ["language-exchange", "coffee-meetups"],
       "intents": ["friends"]
     },
     {
-      "id": "example-new-in-town-4",
-      "title": "Kits Run Club, week three",
+      "id": "town-run-3",
+      "title": "Kits Run Club: 5k social",
       "day": 16,
-      "time": "19:00",
+      "time": "18:30",
       "durationMinutes": 90,
-      "venue": "The community room",
+      "venue": "Kits Beach lifeguard tower",
       "neighbourhood": "Kitsilano",
-      "seriesId": "weekly",
+      "seriesId": "kits-run",
+      "interests": ["run-clubs"],
+      "intents": ["friends"]
+    },
+    {
+      "id": "town-trivia",
+      "title": "Neighbourhood trivia",
+      "day": 18,
+      "time": "20:00",
+      "durationMinutes": 120,
+      "venue": "The Local Hall",
+      "neighbourhood": "West End",
+      "seriesId": null,
+      "interests": ["trivia", "board-games"],
+      "intents": ["friends", "events"]
+    },
+    {
+      "id": "town-run-4",
+      "title": "Kits Run Club: 5k social",
+      "day": 23,
+      "time": "18:30",
+      "durationMinutes": 90,
+      "venue": "Kits Beach lifeguard tower",
+      "neighbourhood": "Kitsilano",
+      "seriesId": "kits-run",
       "interests": ["run-clubs"],
       "intents": ["friends"]
     }
   ],
   "pod": {
-    "eventId": "example-new-in-town-0",
-    "members": ["example-new-in-town-sam", "example-new-in-town-priya"],
-    "word": "Cedar"
+    "eventId": "town-run-1",
+    "members": ["town-maya", "town-leo", "town-ana"],
+    "word": "Maple"
   },
   "beats": {
     "afterHours": 2,

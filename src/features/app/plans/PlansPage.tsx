@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import type { CityEvent } from '../../../lib/events.ts'
 import { hasEnded, hasStarted } from '../../../lib/events.ts'
+import { circleNames, namesFrom, visibleCircles } from '../../../lib/circles/circles.ts'
 import { isGoing } from '../../../lib/plans.ts'
 import { readyEvents, useAppState } from '../appState.ts'
 import { useClock } from '../clock.ts'
@@ -50,8 +51,22 @@ interface PlanListProps {
   empty: string
 }
 
+/** "Going with Sam", for events a circle agreed to go to together. */
+function useGoingWith(): (eventId: string) => string | null {
+  const { connections } = useAppState()
+  const names = namesFrom(connections.connections)
+  const circles = visibleCircles(connections.circles, connections.blocked)
+  return (eventId) => {
+    const circle = circles.find((c) =>
+      c.plans.some((p) => p.eventId === eventId && p.status === 'accepted'),
+    )
+    return circle ? circleNames(circle, names) : null
+  }
+}
+
 function PlanList({ heading, events, empty }: PlanListProps) {
   const { city } = useAppState()
+  const goingWith = useGoingWith()
   return (
     <section className="stack stack--tight" aria-label={heading}>
       <h2 className="subtitle">{heading}</h2>
@@ -66,6 +81,9 @@ function PlanList({ heading, events, empty }: PlanListProps) {
                 <Link className="a-row__title" to={`/app/events/${encodeURIComponent(event.id)}`}>
                   {event.title}
                 </Link>
+                {goingWith(event.id) && (
+                  <p className="small a-muted">Going with {goingWith(event.id)}</p>
+                )}
               </div>
             </li>
           ))}

@@ -30,16 +30,21 @@ interface Options {
   plans?: Plans
   connections?: ConnectionsState
   now?: Date
+  /** A clock that moves, for tests of things that happen later; overrides `now`. */
+  clock?: () => Date
+  /** Demo mode, started beforehand with startTestDemo: keep it, and store state in its scope. */
+  demo?: boolean
 }
 
 /** Renders the real routes at `path`, with a fake account, stored plans and a fixed clock. */
 export function renderApp(
   path: string,
-  { profile, signedIn, account, plans, connections, now = NOW }: Options = {},
+  { profile, signedIn, account, plans, connections, now = NOW, clock, demo = false }: Options = {},
 ) {
-  localStorage.clear()
-  if (plans) savePlans(plans)
-  if (connections) saveConnections(connections)
+  if (!demo) localStorage.clear()
+  const scope = demo ? 'firefly.demo.' : ''
+  if (plans) savePlans(plans, scope)
+  if (connections) saveConnections(connections, scope)
   const fake =
     account ??
     fakeAccount({ account: profile || signedIn ? TEST_ACCOUNT : null, profile: profile ?? null })
@@ -47,7 +52,7 @@ export function renderApp(
   const user = userEvent.setup()
   const view = render(
     <AccountContext.Provider value={fake.service}>
-      <ClockContext.Provider value={() => now}>
+      <ClockContext.Provider value={clock ?? (() => now)}>
         <RouterProvider router={router} />
       </ClockContext.Provider>
     </AccountContext.Provider>,

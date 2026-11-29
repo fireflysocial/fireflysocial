@@ -1,10 +1,11 @@
-import { circleIdFor } from '../../../lib/circles/circles.ts'
 import { Link } from 'react-router'
 import { firstNames, sendPicks } from '../../../data/pods.ts'
+import { circleIdFor } from '../../../lib/circles/circles.ts'
 import type { CityEvent } from '../../../lib/events.ts'
 import { metBackFor } from '../../../lib/pods/connections.ts'
 import { keepMeetingLine } from '../../../lib/pods/podReason.ts'
 import { useAppState } from '../appState.ts'
+import { useClock } from '../clock.ts'
 
 /**
  * Keep meeting (connection-flow.md §F–G). Lists only pod-mates who both marked "We met". Picks
@@ -12,6 +13,7 @@ import { useAppState } from '../appState.ts'
  */
 export function KeepMeeting({ event }: { event: CityEvent }) {
   const { connections, dispatchConnections } = useAppState()
+  const clock = useClock()
   const metBack = metBackFor(connections, event.id)
   const names = firstNames(metBack)
   const picks = connections.picks[event.id] ?? {}
@@ -22,7 +24,9 @@ export function KeepMeeting({ event }: { event: CityEvent }) {
     return mutual.length > 0 ? (
       <div className="stack">
         <h1 className="title">{keepMeetingLine(mutual.map((c) => c.firstName))}</h1>
-        <p className="a-muted">Share a way to stay in touch, if you like. You choose each one.</p>
+        <p className="a-muted">
+          Circles are how you keep meeting: open one and pick a next event to go to together.
+        </p>
         <ul className="a-rows">
           {mutual.map((c) => (
             <li key={c.personId} className="a-row">
@@ -33,7 +37,7 @@ export function KeepMeeting({ event }: { event: CityEvent }) {
                 Your circle with {c.firstName}
               </Link>
               <Link className="text-link" to={`/app/people/${encodeURIComponent(c.personId)}`}>
-                {c.firstName}
+                Share a way to stay in touch with {c.firstName}
               </Link>
             </li>
           ))}
@@ -122,7 +126,12 @@ export function KeepMeeting({ event }: { event: CityEvent }) {
             .filter(([, pick]) => pick === 'keep')
             .map(([id]) => id)
           void sendPicks(event, keep).then((found) => {
-            dispatchConnections({ type: 'picks-sent', eventId: event.id, connections: found })
+            dispatchConnections({
+              type: 'picks-sent',
+              eventId: event.id,
+              connections: found,
+              at: clock().toISOString(),
+            })
           })
         }}
       >

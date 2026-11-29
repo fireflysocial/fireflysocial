@@ -1,3 +1,4 @@
+import { CircleEffects } from './circles/CircleEffects.tsx'
 import { DemoBar } from './demo/DemoBar.tsx'
 import { DemoBoundary } from './demo/DemoBoundary.tsx'
 import { Outlet } from 'react-router'
@@ -10,6 +11,7 @@ export function AppRoot() {
     <DemoBoundary>
       <AppStateProvider>
         <div className="app">
+          <CircleEffects />
           <DemoBar />
           <Outlet />
         </div>

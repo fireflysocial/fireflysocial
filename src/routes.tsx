@@ -1,3 +1,4 @@
+import { UpdatesPage } from './features/app/circles/UpdatesPage.tsx'
 import { CirclePage } from './features/app/circles/CirclePage.tsx'
 import type { RouteObject } from 'react-router'
 import { AppIndex } from './features/app/AppIndex.tsx'
@@ -42,6 +43,7 @@ export const routes: RouteObject[] = [
           { path: 'events/:eventId/meet', element: <MeetPage /> },
           { path: 'events/:eventId/pod', element: <PodPage /> },
           { path: 'circles/:circleId', element: <CirclePage /> },
+          { path: 'updates', element: <UpdatesPage /> },
           { path: 'people/:personId', element: <PersonPage /> },
         ],
       },
