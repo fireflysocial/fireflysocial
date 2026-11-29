@@ -13,9 +13,11 @@ Firefly brings together people who share a sense of purpose, at the events happe
 
 ## Pitch deck
 
-**[Open the Firefly pitch deck](https://claude.ai/artifact/PCzS7mCZL2jRaWLY3UpTqg)** (claude.ai Slides; private until shared from its Share menu, which also exports PowerPoint and PDF).
+**[Open the Firefly final pitch](https://claude.ai/artifact/FihAKt1e61uwcLZmmBrjsz)**: the presentation we give live, minimal on purpose because the speaker does the talking (in progress; started 2026-11-29). Its source is in [pitch/final/](pitch/final/), and the script for each slide is in its speaker notes.
 
-Its source lives in [pitch/](pitch/README.md), which maps each slide to the docs it depends on. Update the slides there when the product changes, then republish to the same link.
+**[Open the earlier pre-seed pitch deck](https://claude.ai/artifact/PCzS7mCZL2jRaWLY3UpTqg)**: the 10-slide investor deck. Its source is in [pitch/project/](pitch/README.md), which maps each slide to the docs it depends on.
+
+Both are claude.ai Slides, private until shared from the Share menu (which also exports PowerPoint and PDF). Update the slides in this repo when the product changes, then republish to the same link.
 
 ## Getting started
 
