@@ -70,6 +70,7 @@ section.coal { background: #11110E; }
   justify-content: center;
 }
 .cover .lead { color: #C9C9C1; margin-top: 40px; text-align: center; }
+.intro-stage { padding-bottom: 120px; }
 
 /* ---------- origin: a lone firefly becomes the full stop ---------- */
 .word {
@@ -340,6 +341,155 @@ section.footed { padding: 128px 128px 160px; }
   background: #050505;
   border-top: 2px dashed #4A4A44;
   height: 0px;
+}
+
+/* ---------- product: how it works, with the real app ---------- */
+.steps {
+  flex: 1;
+  width: 860px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 44px;
+}
+.step {
+  display: flex;
+  flex-direction: row;
+  gap: 28px;
+}
+.step .k {
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.4;
+  width: 32px;
+  color: #C3A0FF;
+  margin: 0;
+  flex-shrink: 0;
+}
+.step .sh {
+  font-size: 44px;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  margin: 0;
+  color: #F2F2EE;
+}
+.step .sb {
+  font-size: 24px;
+  line-height: 1.4;
+  color: #9A9A92;
+  margin: 10px 0 0 0;
+}
+.shot {
+  position: absolute;
+  top: 120px;
+  width: 340px;
+  height: 740px;
+  border-radius: 40px;
+  border: 2px solid #2C2C27;
+  object-fit: cover;
+}
+.phone-tag {
+  position: absolute;
+  top: 884px;
+  width: 340px;
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-align: center;
+  color: #C3A0FF;
+  margin: 0;
+}
+
+/* ---------- build day: 8 of 8 ---------- */
+.proofrow {
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 72px;
+}
+.eight {
+  font-size: 240px;
+  font-weight: 400;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+  color: #D9F84A;
+  margin: 0;
+  flex-shrink: 0;
+}
+.eight .of { color: #8A8A82; }
+.proofcol {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  width: 1040px;
+}
+.eightdots {
+  display: flex;
+  flex-direction: row;
+  gap: 20px;
+}
+.ed {
+  width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  background: #D9F84A;
+  box-shadow: 0 0 24px 4px rgba(217, 248, 74, 0.25);
+}
+
+/* ---------- why: what each kind of product is built around ---------- */
+.compare {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-top: 48px;
+}
+.crow {
+  display: grid;
+  grid-template-columns: 240px 1fr 1fr 1fr;
+  column-gap: 24px;
+  border-top: 2px solid #2C2C27;
+}
+.crow.head { border-top: none; }
+.clabel {
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1.35;
+  color: #C3A0FF;
+  margin: 0;
+  padding: 28px 0;
+}
+.ccell {
+  font-size: 28px;
+  line-height: 1.35;
+  color: #9A9A92;
+  margin: 0;
+  padding: 28px 24px;
+}
+.ccell.us {
+  background: #14140F;
+  color: #F2F2EE;
+}
+.crow.head .ccell { padding: 24px; }
+.crow.head .ccell.us {
+  border-top: 4px solid #D9F84A;
+}
+.cname {
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: #F2F2EE;
+  margin: 0;
+}
+.us .cname { color: #D9F84A; }
+.cwho {
+  font-size: 24px;
+  line-height: 1.35;
+  color: #9A9A92;
+  margin: 8px 0 0 0;
 }
 
 /* ---------- motion: arrive, staged ---------- */

@@ -47,6 +47,15 @@
         ],
         "createdAt": "2026-11-26T15:10:25.364Z",
         "reason": "Claude: slide files are bare <section> fragments scanned without pitch/project/deck.css, so the detector assumes a white background or black text; the real slides are dark (#050505/#11110E) and were checked in a rendered preview"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "pitch/final/project/slides/intro.html"
+        ],
+        "createdAt": "2026-11-30T03:32:40.521Z",
+        "reason": "Claude: false positive; Slides-format slide whose #050505 background comes from deck.css, so the checker assumes white; #c9c9c1 on #050505 is ~12:1"
       }
     ]
   }
