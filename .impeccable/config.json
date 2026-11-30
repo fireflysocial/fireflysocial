@@ -56,6 +56,24 @@
         ],
         "createdAt": "2026-11-30T03:32:40.521Z",
         "reason": "Claude: false positive; Slides-format slide whose #050505 background comes from deck.css, so the checker assumes white; #c9c9c1 on #050505 is ~12:1"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "pitch/final/project/slides/next.html"
+        ],
+        "createdAt": "2026-11-30T20:29:17.728Z",
+        "reason": "Claude: slide is a bare <section> whose #050505 background comes from deck.css, which the checker can't see; every text colour on it measures 5.86:1 or higher against #050505"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "pitch/final/project/slides/thanks.html"
+        ],
+        "createdAt": "2026-11-30T20:32:59.032Z",
+        "reason": "Claude: slide is a bare <section> whose #050505 background comes from deck.css, which the checker can't see; its text colours measure 9.5:1 or higher against #050505"
       }
     ]
   }
