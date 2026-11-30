@@ -60,3 +60,7 @@ blob-report
 **/.impeccable/live/deferred-svelte-component-accepts.json
 **/.impeccable/live/*.png
 # impeccable-ignore-end
+
+# Raw customer-discovery screenshots (real people's replies; the repo is public). Cropped, anonymised versions live in pitch/final/assets/.
+/Outreach/
+/Reddit/
